@@ -23,6 +23,8 @@ struct SettingsView: View {
                             appearanceSection
                         case .extensions:
                             extensionsSection
+                        case .shortcuts:
+                            shortcutsSection
                         }
                     }
                     .padding(.bottom, 32)
@@ -98,15 +100,50 @@ struct SettingsView: View {
     private var appearanceSection: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: 3)
 
-        return VStack(alignment: .leading, spacing: 14) {
-            Text("Theme")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Color(palette.primaryText))
+        return VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Theme")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(palette.primaryText))
 
-            LazyVGrid(columns: columns, spacing: 14) {
-                ForEach(BrowserTheme.allCases, id: \.self) { theme in
-                    themeCard(theme)
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(BrowserTheme.allCases, id: \.self) { theme in
+                        themeCard(theme)
+                    }
                 }
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Sidebar")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(palette.primaryText))
+
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show site favicons")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(Color(palette.primaryText))
+                        Text("Display website icons instead of colored badges in the sidebar")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color(palette.secondaryText))
+                    }
+
+                    Spacer()
+
+                    Toggle("", isOn: Binding(
+                        get: { model.state.showFavicons },
+                        set: { model.setShowFavicons($0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .help("Toggle website favicons in the sidebar")
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color(palette.surfaceHighlight))
+                )
             }
         }
     }
@@ -381,20 +418,24 @@ struct SettingsView: View {
 
                 // User-installed Chrome Web Store extensions
                 ForEach(model.extensionManager.installedExtensions) { ext in
+                    let hasConfig = model.extensionManager.hasConfigurationPage(for: ext)
                     HStack(spacing: 12) {
-                        Text(ext.initialLetter)
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(Color.black.opacity(0.84))
-                            .frame(width: 34, height: 34)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(Color(hex: ext.badgeColorHex))
-                            )
+                        extensionIconBadge(
+                            image: model.extensionManager.iconImage(for: ext),
+                            initialLetter: ext.initialLetter,
+                            badgeColorHex: ext.badgeColorHex,
+                            size: 34
+                        )
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(ext.name)
-                                .font(.system(size: 13.5, weight: .semibold))
-                                .foregroundStyle(Color(palette.primaryText))
+                            HStack(spacing: 6) {
+                                Text(ext.name)
+                                    .font(.system(size: 13.5, weight: .semibold))
+                                    .foregroundStyle(Color(palette.primaryText))
+                                Text("v\(ext.version)")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(Color(palette.mutedText))
+                            }
                             Text(ext.description)
                                 .font(.system(size: 12))
                                 .foregroundStyle(Color(palette.secondaryText))
@@ -403,8 +444,30 @@ struct SettingsView: View {
 
                         Spacer()
 
+                        if hasConfig {
+                            Button {
+                                model.openExtensionConfiguration(for: ext)
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "gearshape")
+                                        .font(.system(size: 11, weight: .medium))
+                                    Text("Configure")
+                                        .font(.system(size: 12, weight: .medium))
+                                }
+                                .foregroundStyle(Color(palette.primaryText))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .fill(Color(palette.surfaceActive))
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .help("Open \(ext.name) configuration")
+                        }
+
                         Button {
-                            model.extensionManager.remove(id: ext.id)
+                            model.removeExtension(id: ext.id)
                         } label: {
                             Text("Remove")
                                 .font(.system(size: 12.5, weight: .medium))
@@ -413,6 +476,7 @@ struct SettingsView: View {
                                 .padding(.vertical, 5)
                         }
                         .buttonStyle(.plain)
+                        .help("Remove \(ext.name)")
 
                         Toggle("", isOn: Binding(
                             get: { ext.isEnabled },
@@ -424,10 +488,117 @@ struct SettingsView: View {
                         ))
                         .labelsHidden()
                         .toggleStyle(.switch)
+                        .help(ext.isEnabled ? "Disable \(ext.name)" : "Enable \(ext.name)")
                     }
                     .padding(.vertical, 4)
                 }
             }
+        }
+    }
+
+    // MARK: - Shortcuts Tab
+
+    private var shortcutsSection: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            shortcutGroup("Navigation", items: [
+                ("Open a site", ["⌘", "T"]),
+                ("Edit active address", ["⌘", "L"]),
+                ("Close active site / dismiss overlay", ["⌘", "W"]),
+                ("Reload active site", ["⌘", "R"]),
+                ("Toggle Text-Only Newspaper Mode", ["⌘", "⇧", "R"]),
+                ("Back", ["⌘", "["]),
+                ("Forward", ["⌘", "]"])
+            ])
+
+            shortcutGroup("Layouts & View", items: [
+                ("Focus mode", ["⌘", "1"]),
+                ("Split mode", ["⌘", "2"]),
+                ("Grid mode", ["⌘", "3"]),
+                ("Toggle sidebar", ["⌘", "\\"]),
+                ("Toggle full screen", ["⌘", "F"]),
+                ("Open Settings", ["⌘", ","])
+            ])
+
+            shortcutGroup("Sites & Overlays", items: [
+                ("Move active site up", ["⌥", "↑"]),
+                ("Move active site down", ["⌥", "↓"]),
+                ("Dismiss active overlay", ["Esc"])
+            ])
+        }
+    }
+
+    private func shortcutGroup(_ title: String, items: [(String, [String])]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color(palette.primaryText))
+
+            VStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
+                    HStack {
+                        Text(item.0)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color(palette.primaryText))
+                        Spacer()
+                        HStack(spacing: 4) {
+                            ForEach(Array(item.1.enumerated()), id: \.offset) { _, key in
+                                Text(key)
+                                    .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(Color(palette.primaryText))
+                                    .frame(minWidth: 22, minHeight: 22)
+                                    .padding(.horizontal, 5)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                            .fill(Color(palette.surfaceActive))
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                            .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                                    )
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+
+                    if idx < items.count - 1 {
+                        Rectangle()
+                            .fill(Color(palette.divider))
+                            .frame(height: 1)
+                            .padding(.leading, 14)
+                    }
+                }
+            }
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color(palette.surfaceHighlight))
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func extensionIconBadge(image: NSImage?, initialLetter: String, badgeColorHex: String, size: CGFloat) -> some View {
+        if let image {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size - 6, height: size - 6)
+                .frame(width: size, height: size)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.white.opacity(0.1))
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        } else {
+            Text(initialLetter)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Color.black.opacity(0.84))
+                .frame(width: size, height: size)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color(hex: badgeColorHex))
+                )
         }
     }
 
@@ -451,14 +622,28 @@ private struct ExtensionPermissionReviewSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Text(review.manifest.name.prefix(1).uppercased())
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Color.black.opacity(0.85))
-                    .frame(width: 36, height: 36)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color(hex: review.badgeColorHex))
-                    )
+                if let icon = model.extensionManager.iconImage(for: review) {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 30, height: 30)
+                        .frame(width: 36, height: 36)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color.black.opacity(0.06))
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                } else {
+                    Text(review.manifest.name.prefix(1).uppercased())
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Color.black.opacity(0.85))
+                        .frame(width: 36, height: 36)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color(hex: review.badgeColorHex))
+                        )
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Add \"\(review.manifest.name)\"?")

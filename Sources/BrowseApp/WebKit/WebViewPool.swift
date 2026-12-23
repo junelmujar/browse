@@ -8,10 +8,12 @@ final class WebViewPool {
     private var views: [UUID: WKWebView] = [:]
     private var delegates: [UUID: SiteWebViewCoordinator] = [:]
     private var textOnlySiteIDs: Set<UUID> = []
+    private var targetURLs: [UUID: URL] = [:]
+    private var failedSiteIDs: Set<UUID> = []
     private let contentBlocker: ContentBlockerManager
     private let extensionManager: ExtensionRuntimeManager
 
-    var onNavigationMetadataChanged: ((UUID, String?, String?) -> Void)?
+    var onNavigationMetadataChanged: ((UUID, String?, String?, String?) -> Void)?
     var onHistoryStateChanged: ((UUID, Bool, Bool) -> Void)?
     var onOpenNewTabRequested: ((URL) -> Void)?
     var onFocusRequested: ((UUID) -> Void)?
@@ -55,8 +57,8 @@ final class WebViewPool {
 
         let coordinator = SiteWebViewCoordinator(
             siteID: site.id,
-            onMetadataChanged: { [weak self] id, title, urlString in
-                self?.onNavigationMetadataChanged?(id, title, urlString)
+            onMetadataChanged: { [weak self] id, title, urlString, faviconURLString in
+                self?.onNavigationMetadataChanged?(id, title, urlString, faviconURLString)
             },
             onHistoryChanged: { [weak self] id, canBack, canForward in
                 self?.onHistoryStateChanged?(id, canBack, canForward)
@@ -66,6 +68,16 @@ final class WebViewPool {
                 if self.textOnlySiteIDs.contains(id) {
                     wv.evaluateJavaScript(NewspaperModeScript.applyScript, completionHandler: nil)
                 }
+            },
+            onNavigationSucceeded: { [weak self] id, committedURL in
+                guard let self else { return }
+                self.failedSiteIDs.remove(id)
+                if let committedURL, committedURL.absoluteString != "about:blank" {
+                    self.targetURLs[id] = committedURL
+                }
+            },
+            onNavigationFailed: { [weak self] id, _ in
+                self?.failedSiteIDs.insert(id)
             },
             onOpenNewTab: { [weak self] url in
                 self?.onOpenNewTabRequested?(url)
@@ -77,6 +89,7 @@ final class WebViewPool {
         views[site.id] = webView
 
         if let url = URL(string: site.urlString) {
+            targetURLs[site.id] = url
             webView.load(URLRequest(url: url))
         }
 
@@ -117,13 +130,37 @@ final class WebViewPool {
     }
 
     func navigate(siteID: UUID, to url: URL) {
+        targetURLs[siteID] = url
+        failedSiteIDs.remove(siteID)
         if let webView = views[siteID] {
             webView.load(URLRequest(url: url))
         }
     }
 
-    func reload(siteID: UUID) {
-        views[siteID]?.reload()
+    func reload(siteID: UUID, fallbackURLString: String? = nil) {
+        guard let webView = views[siteID] else { return }
+        let intendedURL = targetURLs[siteID] ?? fallbackURLString.flatMap(URL.init(string:))
+        let currentURL = webView.url
+        let hasNoCommittedPage = (currentURL == nil || currentURL?.absoluteString == "about:blank" || webView.backForwardList.currentItem == nil)
+
+        if (hasNoCommittedPage || failedSiteIDs.contains(siteID)), let intendedURL {
+            failedSiteIDs.remove(siteID)
+            var request = URLRequest(url: intendedURL)
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            webView.load(request)
+        } else {
+            webView.reloadFromOrigin()
+        }
+    }
+
+    func reloadAfterReconnect(visibleSites: [SiteTab], allSitesByID: [UUID: SiteTab]) {
+        var idsToReload = failedSiteIDs
+        for site in visibleSites {
+            idsToReload.insert(site.id)
+        }
+        for id in idsToReload where views[id] != nil {
+            reload(siteID: id, fallbackURLString: allSitesByID[id]?.urlString)
+        }
     }
 
     func goBack(siteID: UUID) {
@@ -140,6 +177,8 @@ final class WebViewPool {
 
     func remove(siteID: UUID) {
         textOnlySiteIDs.remove(siteID)
+        targetURLs.removeValue(forKey: siteID)
+        failedSiteIDs.remove(siteID)
         if let webView = views.removeValue(forKey: siteID) {
             webView.stopLoading()
             webView.navigationDelegate = nil
@@ -170,34 +209,73 @@ private final class FocusNotifyingWebView: WKWebView {
 @MainActor
 private final class SiteWebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
     let siteID: UUID
-    let onMetadataChanged: (UUID, String?, String?) -> Void
+    let onMetadataChanged: (UUID, String?, String?, String?) -> Void
     let onHistoryChanged: (UUID, Bool, Bool) -> Void
     let onDidFinishLoad: (UUID, WKWebView) -> Void
+    let onNavigationSucceeded: (UUID, URL?) -> Void
+    let onNavigationFailed: (UUID, Error) -> Void
     let onOpenNewTab: (URL) -> Void
 
     init(
         siteID: UUID,
-        onMetadataChanged: @escaping (UUID, String?, String?) -> Void,
+        onMetadataChanged: @escaping (UUID, String?, String?, String?) -> Void,
         onHistoryChanged: @escaping (UUID, Bool, Bool) -> Void,
         onDidFinishLoad: @escaping (UUID, WKWebView) -> Void,
+        onNavigationSucceeded: @escaping (UUID, URL?) -> Void,
+        onNavigationFailed: @escaping (UUID, Error) -> Void,
         onOpenNewTab: @escaping (URL) -> Void
     ) {
         self.siteID = siteID
         self.onMetadataChanged = onMetadataChanged
         self.onHistoryChanged = onHistoryChanged
         self.onDidFinishLoad = onDidFinishLoad
+        self.onNavigationSucceeded = onNavigationSucceeded
+        self.onNavigationFailed = onNavigationFailed
         self.onOpenNewTab = onOpenNewTab
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        onMetadataChanged(siteID, webView.title, webView.url?.absoluteString)
+        onNavigationSucceeded(siteID, webView.url)
+        onMetadataChanged(siteID, webView.title, webView.url?.absoluteString, nil)
         onHistoryChanged(siteID, webView.canGoBack, webView.canGoForward)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        onMetadataChanged(siteID, webView.title, webView.url?.absoluteString)
+        onNavigationSucceeded(siteID, webView.url)
+        let title = webView.title
+        let urlString = webView.url?.absoluteString
+        onMetadataChanged(siteID, title, urlString, nil)
         onHistoryChanged(siteID, webView.canGoBack, webView.canGoForward)
         onDidFinishLoad(siteID, webView)
+
+        let faviconScript = """
+        (function() {
+            const link = document.querySelector('link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]');
+            if (link && link.href) return link.href;
+            if (window.location.origin && window.location.origin !== 'null') {
+                return window.location.origin + '/favicon.ico';
+            }
+            return null;
+        })();
+        """
+        webView.evaluateJavaScript(faviconScript) { [weak self] result, _ in
+            guard let self, let iconURL = result as? String, !iconURL.isEmpty else { return }
+            Task { @MainActor in
+                self.onMetadataChanged(self.siteID, nil, nil, iconURL)
+            }
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let nsError = error as NSError
+        guard nsError.code != NSURLErrorCancelled else { return }
+        onNavigationFailed(siteID, error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        let nsError = error as NSError
+        guard nsError.code != NSURLErrorCancelled else { return }
+        onNavigationFailed(siteID, error)
     }
 
     func webView(

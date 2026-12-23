@@ -57,7 +57,7 @@ struct WorkspaceEditorPopover: View {
                                 )
                         }
                         .buttonStyle(.plain)
-                        .help(icon.rawValue.capitalized)
+                        .help(icon.displayName)
                     }
                 }
             }

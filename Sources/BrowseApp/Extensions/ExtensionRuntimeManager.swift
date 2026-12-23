@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import WebKit
 import BrowseCore
@@ -213,12 +214,15 @@ final class ExtensionRuntimeManager: NSObject {
                 version: review.manifest.version,
                 directoryPath: destDir.path,
                 iconRelativePath: review.manifest.iconRelativePath,
+                optionsRelativePath: review.manifest.optionsRelativePath,
+                popupRelativePath: review.manifest.popupRelativePath,
                 isEnabled: true,
                 badgeColorHex: review.badgeColorHex
             )
 
             installedExtensions.removeAll { $0.id == record.id }
             installedExtensions.append(record)
+            iconCache.removeValue(forKey: record.id)
             try persistence.save(installedExtensions)
             pendingReview = nil
 
@@ -242,11 +246,90 @@ final class ExtensionRuntimeManager: NSObject {
 
     func remove(id: String) {
         unloadExtensionContext(id: id)
+        iconCache.removeValue(forKey: id)
         if let record = installedExtensions.first(where: { $0.id == id }) {
             try? FileManager.default.removeItem(atPath: record.directoryPath)
         }
         installedExtensions.removeAll { $0.id == id }
         try? persistence.save(installedExtensions)
+    }
+
+    // MARK: - Extension Icons & Configuration Pages
+
+    private var iconCache: [String: NSImage] = [:]
+
+    func iconImage(for record: InstalledExtensionRecord) -> NSImage? {
+        if let cached = iconCache[record.id] {
+            return cached
+        }
+        let dirURL = URL(fileURLWithPath: record.directoryPath, isDirectory: true)
+        let relativePath = record.iconRelativePath
+            ?? (try? ExtensionManifestParser.parse(in: dirURL).iconRelativePath)
+        guard let relativePath else { return nil }
+        let iconURL = dirURL.appendingPathComponent(relativePath)
+        guard let image = NSImage(contentsOf: iconURL) else { return nil }
+        iconCache[record.id] = image
+        return image
+    }
+
+    func iconImage(for review: StagedExtensionReview) -> NSImage? {
+        guard let relativePath = review.manifest.iconRelativePath else { return nil }
+        let iconURL = review.stagingDirectory.appendingPathComponent(relativePath)
+        return NSImage(contentsOf: iconURL)
+    }
+
+    func resolvedConfigurationPath(for record: InstalledExtensionRecord) -> String? {
+        if let path = record.configurationRelativePath {
+            return path
+        }
+        let dirURL = URL(fileURLWithPath: record.directoryPath, isDirectory: true)
+        return try? ExtensionManifestParser.parse(in: dirURL).configurationRelativePath
+    }
+
+    func hasConfigurationPage(for record: InstalledExtensionRecord) -> Bool {
+        if #available(macOS 15.4, *),
+           let context = loadedContexts[record.id] as? WKWebExtensionContext,
+           context.optionsPageURL != nil {
+            return true
+        }
+        return resolvedConfigurationPath(for: record) != nil
+    }
+
+    func configurationWebViewConfiguration(for record: InstalledExtensionRecord) -> WKWebViewConfiguration? {
+        if #available(macOS 15.4, *),
+           let context = loadedContexts[record.id] as? WKWebExtensionContext,
+           let extConfig = context.webViewConfiguration {
+            extConfig.defaultWebpagePreferences.allowsContentJavaScript = true
+            return extConfig
+        }
+        return nil
+    }
+
+    func ensureLoaded(for record: InstalledExtensionRecord) async {
+        guard record.isEnabled else { return }
+        if loadedContexts[record.id] == nil {
+            await loadExtensionContext(for: record)
+        }
+    }
+
+    func configurationURL(for record: InstalledExtensionRecord) -> URL? {
+        if #available(macOS 15.4, *),
+           let context = loadedContexts[record.id] as? WKWebExtensionContext {
+            if let optionsURL = context.optionsPageURL {
+                return optionsURL
+            }
+            if let path = resolvedConfigurationPath(for: record) {
+                return context.baseURL.appendingPathComponent(path)
+            }
+        }
+        if let path = resolvedConfigurationPath(for: record) {
+            let fileURL = URL(fileURLWithPath: record.directoryPath, isDirectory: true)
+                .appendingPathComponent(path)
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                return fileURL
+            }
+        }
+        return nil
     }
 
     // MARK: - WKWebExtension Loading

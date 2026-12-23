@@ -151,4 +151,45 @@ struct ChromeExtensionTests {
             try CRXUnpacker.validateEntryPath("/abs/path.js")
         }
     }
+
+    @Test("Parses options_page, options_ui.page, default_popup, and single-string default_icon")
+    func parsesConfigurationPagesAndSingleStringIcon() throws {
+        let fm = FileManager.default
+        let workDir = fm.temporaryDirectory.appendingPathComponent("browse-ext-cfg-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: workDir) }
+
+        let dir1 = workDir.appendingPathComponent("ext1", isDirectory: true)
+        try fm.createDirectory(at: dir1, withIntermediateDirectories: true)
+        let manifest1 = """
+        {
+          "manifest_version": 3,
+          "name": "Options UI Ext",
+          "version": "1.0.0",
+          "options_ui": { "page": "/ui/options.html", "open_in_tab": true },
+          "action": { "default_popup": "ui/popup.html", "default_icon": "/icons/logo.png" }
+        }
+        """
+        try manifest1.write(to: dir1.appendingPathComponent("manifest.json"), atomically: true, encoding: .utf8)
+        let parsed1 = try ExtensionManifestParser.parse(in: dir1)
+        #expect(parsed1.optionsRelativePath == "ui/options.html")
+        #expect(parsed1.popupRelativePath == "ui/popup.html")
+        #expect(parsed1.configurationRelativePath == "ui/options.html")
+        #expect(parsed1.iconRelativePath == "icons/logo.png")
+
+        let dir2 = workDir.appendingPathComponent("ext2", isDirectory: true)
+        try fm.createDirectory(at: dir2, withIntermediateDirectories: true)
+        let manifest2 = """
+        {
+          "manifest_version": 2,
+          "name": "Popup Only Ext",
+          "version": "2.0.0",
+          "browser_action": { "default_popup": "popup.html" }
+        }
+        """
+        try manifest2.write(to: dir2.appendingPathComponent("manifest.json"), atomically: true, encoding: .utf8)
+        let parsed2 = try ExtensionManifestParser.parse(in: dir2)
+        #expect(parsed2.optionsRelativePath == nil)
+        #expect(parsed2.popupRelativePath == "popup.html")
+        #expect(parsed2.configurationRelativePath == "popup.html")
+    }
 }

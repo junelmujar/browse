@@ -130,4 +130,38 @@ struct BrowserEngineTests {
         #expect(BrowserTheme.snow.isLight == true)
         #expect(BrowserTheme.black.isLight == false)
     }
+
+    @Test("Moving a site between workspaces updates both source and destination cleanly")
+    func movingSiteBetweenWorkspaces() {
+        var engine = makeSeededEngine()
+        let sourceID = engine.state.workspaces[0].id
+        let targetID = engine.state.workspaces[1].id
+        let movedSite = engine.state.workspaces[0].sites[0]
+
+        // Moving to same workspace is a no-op
+        #expect(engine.moveSite(id: movedSite.id, toWorkspaceID: sourceID) == false)
+
+        // Move active site from source to target
+        #expect(engine.moveSite(id: movedSite.id, toWorkspaceID: targetID) == true)
+        #expect(engine.state.workspaces[0].sites.count == 5)
+        #expect(!engine.state.workspaces[0].sites.contains(where: { $0.id == movedSite.id }))
+        #expect(engine.state.workspaces[0].activeSiteID == engine.state.workspaces[0].sites[0].id)
+
+        #expect(engine.state.workspaces[1].sites.count == 1)
+        #expect(engine.state.workspaces[1].sites[0].id == movedSite.id)
+        #expect(engine.state.workspaces[1].activeSiteID == movedSite.id)
+    }
+
+    @Test("All workspace icons including newly added icons expose valid symbols, names, and tints")
+    func workspaceIconsMetadata() {
+        let newIcons: [WorkspaceIcon] = [.sports, .photography, .openSource, .image, .social, .family, .rocket]
+        for icon in newIcons {
+            #expect(WorkspaceIcon.allCases.contains(icon))
+            #expect(!icon.symbolName.isEmpty)
+            #expect(!icon.displayName.isEmpty)
+            #expect(icon.defaultTintHex.hasPrefix("#"))
+            #expect(icon.defaultTintHex.count == 7)
+        }
+        #expect(WorkspaceIcon.openSource.displayName == "Open Source")
+    }
 }

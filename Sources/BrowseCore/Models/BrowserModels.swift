@@ -43,6 +43,37 @@ public enum WorkspaceIcon: String, Codable, CaseIterable, Sendable, Equatable {
     case leaf
     case heart
     case flask
+    case sports
+    case photography
+    case openSource
+    case image
+    case social
+    case family
+    case rocket
+
+    public var displayName: String {
+        switch self {
+        case .mountain: "Mountain"
+        case .studio: "Studio"
+        case .moon: "Moon"
+        case .book: "Book"
+        case .briefcase: "Briefcase"
+        case .home: "Home"
+        case .code: "Code"
+        case .music: "Music"
+        case .bag: "Bag"
+        case .leaf: "Leaf"
+        case .heart: "Heart"
+        case .flask: "Flask"
+        case .sports: "Sports"
+        case .photography: "Photography"
+        case .openSource: "Open Source"
+        case .image: "Image"
+        case .social: "Social"
+        case .family: "Family"
+        case .rocket: "Rocket"
+        }
+    }
 
     public var symbolName: String {
         switch self {
@@ -58,24 +89,38 @@ public enum WorkspaceIcon: String, Codable, CaseIterable, Sendable, Equatable {
         case .leaf: "leaf"
         case .heart: "heart"
         case .flask: "flask"
+        case .sports: "sportscourt"
+        case .photography: "camera"
+        case .openSource: "arrow.triangle.branch"
+        case .image: "photo"
+        case .social: "bubble.left.and.bubble.right"
+        case .family: "figure.2.and.child.holdinghands"
+        case .rocket: "rocket"
         }
     }
 
     /// Default workspace tint hue (RGB hex) matching the minimalist palette in ui/
     public var defaultTintHex: String {
         switch self {
-        case .mountain: "#0F5E66" // Island trip teal
-        case .studio:   "#5A426E" // Studio plum
-        case .moon:     "#2C4A78" // Evenings indigo
-        case .book:     "#2D5A47" // Reading forest
-        case .briefcase:"#3E5066" // Slate blue
-        case .home:     "#6B4E3D" // Warm umber
-        case .code:     "#1E5B63" // Cyan-slate
-        case .music:    "#7A3B4E" // Berry
-        case .bag:      "#6E5830" // Ochre
-        case .leaf:     "#2E6644" // Moss green
-        case .heart:    "#7D3846" // Crimson muted
-        case .flask:    "#395875" // Steel blue
+        case .mountain:    "#0F5E66" // Island trip teal
+        case .studio:      "#5A426E" // Studio plum
+        case .moon:        "#2C4A78" // Evenings indigo
+        case .book:        "#2D5A47" // Reading forest
+        case .briefcase:   "#3E5066" // Slate blue
+        case .home:        "#6B4E3D" // Warm umber
+        case .code:        "#1E5B63" // Cyan-slate
+        case .music:       "#7A3B4E" // Berry
+        case .bag:         "#6E5830" // Ochre
+        case .leaf:        "#2E6644" // Moss green
+        case .heart:       "#7D3846" // Crimson muted
+        case .flask:       "#395875" // Steel blue
+        case .sports:      "#2D6641" // Turf green
+        case .photography: "#4A4E69" // Camera slate
+        case .openSource:  "#1F6357" // Pine teal
+        case .image:       "#5E4B75" // Gallery violet
+        case .social:      "#2F5E85" // Cerulean slate
+        case .family:      "#7A5238" // Warm terracotta
+        case .rocket:      "#4C3F78" // Deep space indigo
         }
     }
 }
@@ -249,6 +294,7 @@ public struct BrowserState: Codable, Equatable, Sendable {
     public var theme: BrowserTheme
     public var isSidebarCollapsed: Bool
     public var isAdBlockEnabled: Bool
+    public var showFavicons: Bool
     public var history: [HistoryEntry]
 
     public init(
@@ -257,6 +303,7 @@ public struct BrowserState: Codable, Equatable, Sendable {
         theme: BrowserTheme = .deep,
         isSidebarCollapsed: Bool = false,
         isAdBlockEnabled: Bool = true,
+        showFavicons: Bool = false,
         history: [HistoryEntry] = []
     ) {
         self.workspaces = workspaces
@@ -264,7 +311,23 @@ public struct BrowserState: Codable, Equatable, Sendable {
         self.theme = theme
         self.isSidebarCollapsed = isSidebarCollapsed
         self.isAdBlockEnabled = isAdBlockEnabled
+        self.showFavicons = showFavicons
         self.history = history
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case workspaces, activeWorkspaceID, theme, isSidebarCollapsed, isAdBlockEnabled, showFavicons, history
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.workspaces = try c.decode([Workspace].self, forKey: .workspaces)
+        self.activeWorkspaceID = try c.decode(UUID.self, forKey: .activeWorkspaceID)
+        self.theme = try c.decodeIfPresent(BrowserTheme.self, forKey: .theme) ?? .deep
+        self.isSidebarCollapsed = try c.decodeIfPresent(Bool.self, forKey: .isSidebarCollapsed) ?? false
+        self.isAdBlockEnabled = try c.decodeIfPresent(Bool.self, forKey: .isAdBlockEnabled) ?? true
+        self.showFavicons = try c.decodeIfPresent(Bool.self, forKey: .showFavicons) ?? false
+        self.history = try c.decodeIfPresent([HistoryEntry].self, forKey: .history) ?? []
     }
 
     public static func defaultState() -> BrowserState {
@@ -295,6 +358,7 @@ public struct BrowserState: Codable, Equatable, Sendable {
             theme: .deep,
             isSidebarCollapsed: false,
             isAdBlockEnabled: true,
+            showFavicons: false,
             history: [
                 HistoryEntry(title: "DuckDuckGo", urlString: "https://duckduckgo.com"),
                 HistoryEntry(title: "Wikipedia", urlString: "https://en.wikipedia.org/wiki/Main_Page"),

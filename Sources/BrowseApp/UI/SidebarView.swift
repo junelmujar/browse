@@ -106,6 +106,7 @@ struct SidebarView: View {
                             }
                             .onDrop(of: [.text], delegate: WorkspaceDropDelegate(
                                 targetIndex: wsIndex,
+                                targetWorkspaceID: workspace.id,
                                 model: model
                             ))
 
@@ -201,7 +202,15 @@ struct SidebarView: View {
         .frame(height: 30)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(hoveredWorkspaceID == workspace.id && !isActive ? Color(palette.surfaceHighlight) : .clear)
+                .fill(
+                    model.dropTargetWorkspaceIDForSite == workspace.id
+                        ? Color(palette.surfaceActive)
+                        : (hoveredWorkspaceID == workspace.id && !isActive ? Color(palette.surfaceHighlight) : .clear)
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .stroke(model.dropTargetWorkspaceIDForSite == workspace.id ? Color(palette.focusOutline) : .clear, lineWidth: 1.5)
         )
         .opacity(model.draggingWorkspaceID == workspace.id ? 0.45 : 1.0)
         .contentShape(Rectangle())
@@ -231,9 +240,18 @@ struct SidebarView: View {
         let showClose = isFocused || isHovered
 
         return HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(Color(hex: site.badgeColorHex))
-                .frame(width: 9, height: 9)
+            if model.state.showFavicons {
+                SiteFaviconView(site: site, size: 14) {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill(Color(hex: site.badgeColorHex))
+                        .frame(width: 9, height: 9)
+                }
+                .frame(width: 14, height: 14)
+            } else {
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(Color(hex: site.badgeColorHex))
+                    .frame(width: 9, height: 9)
+            }
 
             Text(site.title)
                 .font(.system(size: 12.5, weight: isFocused ? .medium : .regular))
@@ -290,8 +308,9 @@ struct SidebarView: View {
     private var collapsedWorkspaceList: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: 8) {
-                ForEach(model.state.workspaces) { workspace in
+                ForEach(Array(model.state.workspaces.enumerated()), id: \.element.id) { wsIndex, workspace in
                     let isActive = workspace.id == model.activeWorkspace.id
+                    let isSiteDropTarget = model.dropTargetWorkspaceIDForSite == workspace.id
 
                     VStack(spacing: 6) {
                         Button {
@@ -299,7 +318,7 @@ struct SidebarView: View {
                         } label: {
                             Image(systemName: workspace.icon.symbolName)
                                 .font(.system(size: 13.5, weight: isActive ? .semibold : .regular))
-                                .foregroundStyle(isActive ? Color(palette.focusOutline) : Color(palette.secondaryText))
+                                .foregroundStyle(isActive || isSiteDropTarget ? Color(palette.focusOutline) : Color(palette.secondaryText))
                                 .frame(width: 30, height: 24)
                         }
                         .buttonStyle(.plain)
@@ -314,26 +333,37 @@ struct SidebarView: View {
                                     Button {
                                         model.selectSite(id: site.id)
                                     } label: {
-                                        Text(site.initialLetter)
-                                            .font(.system(size: 10.5, weight: .bold))
-                                            .foregroundStyle(Color.black.opacity(0.82))
-                                            .frame(width: 22, height: 22)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                                    .fill(Color(hex: site.badgeColorHex))
-                                            )
-                                            .padding(3)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                                    .fill(isVisible ? Color(palette.surfaceActive) : .clear)
-                                            )
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                                    .stroke(isFocused ? Color(palette.focusOutline) : .clear, lineWidth: 1.5)
-                                            )
+                                        Group {
+                                            if model.state.showFavicons {
+                                                SiteFaviconView(site: site, size: 16) {
+                                                    collapsedSiteInitialBadge(for: site)
+                                                }
+                                                .frame(width: 22, height: 22)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                                        .fill(Color(palette.surfaceHighlight))
+                                                )
+                                            } else {
+                                                collapsedSiteInitialBadge(for: site)
+                                            }
+                                        }
+                                        .padding(3)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                                .fill(isVisible ? Color(palette.surfaceActive) : .clear)
+                                        )
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                                .stroke(isFocused ? Color(palette.focusOutline) : .clear, lineWidth: 1.5)
+                                        )
                                     }
                                     .buttonStyle(.plain)
+                                    .opacity(model.draggingSiteID == site.id ? 0.45 : 1.0)
                                     .help("\(site.title) (\(site.displayHost))")
+                                    .onDrag {
+                                        model.draggingSiteID = site.id
+                                        return NSItemProvider(object: "site:\(site.id.uuidString)" as NSString)
+                                    }
                                 }
                             }
                         }
@@ -342,8 +372,17 @@ struct SidebarView: View {
                     .padding(.horizontal, 4)
                     .background(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(isActive ? Color(palette.activeCategoryBackground) : .clear)
+                            .fill(isSiteDropTarget ? Color(palette.surfaceActive) : (isActive ? Color(palette.activeCategoryBackground) : .clear))
                     )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(isSiteDropTarget ? Color(palette.focusOutline) : .clear, lineWidth: 1.5)
+                    )
+                    .onDrop(of: [.text], delegate: WorkspaceDropDelegate(
+                        targetIndex: wsIndex,
+                        targetWorkspaceID: workspace.id,
+                        model: model
+                    ))
                 }
 
                 Button {
@@ -415,12 +454,107 @@ struct SidebarView: View {
         .help("Settings (⌘,)")
     }
 
+    private func collapsedSiteInitialBadge(for site: SiteTab) -> some View {
+        Text(site.initialLetter)
+            .font(.system(size: 10.5, weight: .bold))
+            .foregroundStyle(Color.black.opacity(0.82))
+            .frame(width: 22, height: 22)
+            .background(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color(hex: site.badgeColorHex))
+            )
+    }
+
     private var insertionLine: some View {
         Rectangle()
             .fill(Color(palette.focusOutline))
             .frame(height: 2)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
+    }
+}
+
+// MARK: - Site Favicon View
+
+@MainActor
+private enum FaviconImageCache {
+    static let shared: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 256
+        return cache
+    }()
+}
+
+private struct SiteFaviconView<Fallback: View>: View {
+    let site: SiteTab
+    let size: CGFloat
+    @ViewBuilder let fallback: () -> Fallback
+
+    @State private var image: NSImage?
+
+    private var candidateURLString: String? {
+        if let explicit = site.faviconURLString, !explicit.isEmpty {
+            return explicit
+        }
+        guard let url = URL(string: site.urlString),
+              let scheme = url.scheme,
+              scheme == "http" || scheme == "https",
+              let host = url.host,
+              !host.isEmpty else {
+            return nil
+        }
+        return "\(scheme)://\(host)/favicon.ico"
+    }
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size, height: size)
+                    .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+            } else {
+                fallback()
+            }
+        }
+        .task(id: candidateURLString) {
+            await loadFavicon()
+        }
+    }
+
+    @MainActor
+    private func loadFavicon() async {
+        guard let urlString = candidateURLString, let url = URL(string: urlString) else {
+            image = nil
+            return
+        }
+        let cacheKey = urlString as NSString
+        if let cached = FaviconImageCache.shared.object(forKey: cacheKey) {
+            image = cached
+            return
+        }
+        do {
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 8
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard !Task.isCancelled else { return }
+            if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                image = nil
+                return
+            }
+            if let loaded = NSImage(data: data), loaded.size.width > 0, loaded.size.height > 0 {
+                FaviconImageCache.shared.setObject(loaded, forKey: cacheKey)
+                image = loaded
+            } else {
+                image = nil
+            }
+        } catch {
+            if !Task.isCancelled {
+                image = nil
+            }
+        }
     }
 }
 
@@ -475,33 +609,55 @@ private struct SiteDropDelegate: DropDelegate {
 
 private struct WorkspaceDropDelegate: DropDelegate {
     let targetIndex: Int
+    let targetWorkspaceID: UUID
     let model: BrowserAppModel
+
+    private var canAcceptDraggedSite: Bool {
+        model.draggingSiteID != nil && targetWorkspaceID != model.activeWorkspace.id
+    }
 
     func dropEntered(info: DropInfo) {
         if model.draggingWorkspaceID != nil {
             model.dropTargetWorkspaceIndex = targetIndex
+        } else if canAcceptDraggedSite {
+            model.dropTargetSiteIndex = nil
+            model.dropTargetWorkspaceIDForSite = targetWorkspaceID
         }
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        guard model.draggingWorkspaceID != nil else { return DropProposal(operation: .forbidden) }
-        model.dropTargetWorkspaceIndex = targetIndex
-        return DropProposal(operation: .move)
+        if model.draggingWorkspaceID != nil {
+            model.dropTargetWorkspaceIndex = targetIndex
+            return DropProposal(operation: .move)
+        }
+        if canAcceptDraggedSite {
+            model.dropTargetSiteIndex = nil
+            model.dropTargetWorkspaceIDForSite = targetWorkspaceID
+            return DropProposal(operation: .move)
+        }
+        return DropProposal(operation: .forbidden)
     }
 
     func performDrop(info: DropInfo) -> Bool {
-        guard let draggedID = model.draggingWorkspaceID,
-              let sourceIdx = model.state.workspaces.firstIndex(where: { $0.id == draggedID }) else {
-            model.clearDragState()
-            return false
+        if let draggedWorkspaceID = model.draggingWorkspaceID,
+           let sourceIdx = model.state.workspaces.firstIndex(where: { $0.id == draggedWorkspaceID }) {
+            model.moveWorkspace(from: sourceIdx, to: targetIndex)
+            return true
         }
-        model.moveWorkspace(from: sourceIdx, to: targetIndex)
-        return true
+        if let draggedSiteID = model.draggingSiteID, targetWorkspaceID != model.activeWorkspace.id {
+            model.moveSite(id: draggedSiteID, toWorkspaceID: targetWorkspaceID)
+            return true
+        }
+        model.clearDragState()
+        return false
     }
 
     func dropExited(info: DropInfo) {
         if model.dropTargetWorkspaceIndex == targetIndex {
             model.dropTargetWorkspaceIndex = nil
+        }
+        if model.dropTargetWorkspaceIDForSite == targetWorkspaceID {
+            model.dropTargetWorkspaceIDForSite = nil
         }
     }
 }

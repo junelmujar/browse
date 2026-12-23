@@ -22,6 +22,12 @@ public struct ParsedExtensionManifest: Equatable, Sendable {
     public let permissions: [String]
     public let hostPermissions: [String]
     public let iconRelativePath: String?
+    public let optionsRelativePath: String?
+    public let popupRelativePath: String?
+
+    public var configurationRelativePath: String? {
+        optionsRelativePath ?? popupRelativePath
+    }
 
     public var humanReadablePermissions: [ExtensionPermissionDescription] {
         var result: [ExtensionPermissionDescription] = []
@@ -44,6 +50,8 @@ public struct InstalledExtensionRecord: Identifiable, Codable, Equatable, Hashab
     public var version: String
     public var directoryPath: String
     public var iconRelativePath: String?
+    public var optionsRelativePath: String?
+    public var popupRelativePath: String?
     public var isEnabled: Bool
     public var badgeColorHex: String
     public var installedAt: Date
@@ -55,6 +63,8 @@ public struct InstalledExtensionRecord: Identifiable, Codable, Equatable, Hashab
         version: String,
         directoryPath: String,
         iconRelativePath: String? = nil,
+        optionsRelativePath: String? = nil,
+        popupRelativePath: String? = nil,
         isEnabled: Bool = true,
         badgeColorHex: String? = nil,
         installedAt: Date = Date()
@@ -65,9 +75,34 @@ public struct InstalledExtensionRecord: Identifiable, Codable, Equatable, Hashab
         self.version = version
         self.directoryPath = directoryPath
         self.iconRelativePath = iconRelativePath
+        self.optionsRelativePath = optionsRelativePath
+        self.popupRelativePath = popupRelativePath
         self.isEnabled = isEnabled
         self.badgeColorHex = badgeColorHex ?? SiteTab.deterministicBadgeHex(for: id)
         self.installedAt = installedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, description, version, directoryPath, iconRelativePath, optionsRelativePath, popupRelativePath, isEnabled, badgeColorHex, installedAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(String.self, forKey: .id)
+        self.name = try c.decode(String.self, forKey: .name)
+        self.description = try c.decode(String.self, forKey: .description)
+        self.version = try c.decode(String.self, forKey: .version)
+        self.directoryPath = try c.decode(String.self, forKey: .directoryPath)
+        self.iconRelativePath = try c.decodeIfPresent(String.self, forKey: .iconRelativePath)
+        self.optionsRelativePath = try c.decodeIfPresent(String.self, forKey: .optionsRelativePath)
+        self.popupRelativePath = try c.decodeIfPresent(String.self, forKey: .popupRelativePath)
+        self.isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        self.badgeColorHex = try c.decodeIfPresent(String.self, forKey: .badgeColorHex) ?? SiteTab.deterministicBadgeHex(for: id)
+        self.installedAt = try c.decodeIfPresent(Date.self, forKey: .installedAt) ?? Date()
+    }
+
+    public var configurationRelativePath: String? {
+        optionsRelativePath ?? popupRelativePath
     }
 
     public var initialLetter: String {
@@ -140,6 +175,8 @@ public enum ExtensionManifestParser {
         }
 
         let iconPath = pickBestIconPath(from: root)
+        let optionsPath = pickOptionsPagePath(from: root)
+        let popupPath = pickPopupPath(from: root)
 
         return ParsedExtensionManifest(
             name: name,
@@ -148,7 +185,9 @@ public enum ExtensionManifestParser {
             manifestVersion: manifestVersion,
             permissions: apiPermissions,
             hostPermissions: hostPermissions,
-            iconRelativePath: iconPath
+            iconRelativePath: iconPath,
+            optionsRelativePath: optionsPath,
+            popupRelativePath: popupPath
         )
     }
 
@@ -204,15 +243,51 @@ public enum ExtensionManifestParser {
         }
     }
 
-    private static func pickBestIconPath(from root: [String: Any]) -> String? {
-        let dict = (root["icons"] as? [String: String])
-            ?? ((root["action"] as? [String: Any])?["default_icon"] as? [String: String])
-            ?? ((root["browser_action"] as? [String: Any])?["default_icon"] as? [String: String])
-        guard let dict, !dict.isEmpty else { return nil }
-        for size in ["128", "64", "48", "32", "16"] {
-            if let path = dict[size] { return path }
+    private static func normalizeRelativePath(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private static func pickOptionsPagePath(from root: [String: Any]) -> String? {
+        if let direct = normalizeRelativePath(root["options_page"] as? String) {
+            return direct
         }
-        return dict.values.first
+        if let optionsUI = root["options_ui"] as? [String: Any],
+           let page = normalizeRelativePath(optionsUI["page"] as? String) {
+            return page
+        }
+        return nil
+    }
+
+    private static func pickPopupPath(from root: [String: Any]) -> String? {
+        if let action = root["action"] as? [String: Any],
+           let popup = normalizeRelativePath(action["default_popup"] as? String) {
+            return popup
+        }
+        if let browserAction = root["browser_action"] as? [String: Any],
+           let popup = normalizeRelativePath(browserAction["default_popup"] as? String) {
+            return popup
+        }
+        return nil
+    }
+
+    private static func pickBestIconPath(from root: [String: Any]) -> String? {
+        if let dict = (root["icons"] as? [String: String])
+            ?? ((root["action"] as? [String: Any])?["default_icon"] as? [String: String])
+            ?? ((root["browser_action"] as? [String: Any])?["default_icon"] as? [String: String]),
+           !dict.isEmpty {
+            for size in ["128", "64", "48", "32", "16"] {
+                if let path = normalizeRelativePath(dict[size]) { return path }
+            }
+            return normalizeRelativePath(dict.values.first)
+        }
+        if let single = normalizeRelativePath((root["action"] as? [String: Any])?["default_icon"] as? String)
+            ?? normalizeRelativePath((root["browser_action"] as? [String: Any])?["default_icon"] as? String) {
+            return single
+        }
+        return nil
     }
 
     private static func loadLocaleMessages(in directory: URL, preferredLocale: String) -> [String: String] {

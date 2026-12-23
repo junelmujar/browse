@@ -18,6 +18,7 @@ struct PersistenceAndAdBlockTests {
         engine.setTheme(.vivid)
         engine.toggleSidebar()
         engine.setAdBlockEnabled(false)
+        engine.setShowFavicons(true)
 
         try persistence.save(engine.state)
         let reloaded = persistence.load()
@@ -25,8 +26,36 @@ struct PersistenceAndAdBlockTests {
         #expect(reloaded.theme == .vivid)
         #expect(reloaded.isSidebarCollapsed == true)
         #expect(reloaded.isAdBlockEnabled == false)
+        #expect(reloaded.showFavicons == true)
         #expect(reloaded.workspaces.contains(where: { $0.name == "Research" && $0.icon == .flask }))
         #expect(reloaded.activeWorkspaceID == engine.state.activeWorkspaceID)
+    }
+
+    @Test("Legacy BrowserState JSON without showFavicons decodes with showFavicons disabled")
+    func legacyStateDecodesShowFaviconsFalse() throws {
+        let ws = Workspace(name: "Personal", icon: .mountain, tintHex: "#1F2933", sites: [])
+        let legacyJSON = """
+        {
+          "workspaces": [
+            {
+              "id": "\(ws.id.uuidString)",
+              "name": "Personal",
+              "icon": "mountain",
+              "tintHex": "#1F2933",
+              "sites": [],
+              "layoutMode": "focus",
+              "pageStartIndex": 0,
+              "splitRatio": 0.5
+            }
+          ],
+          "activeWorkspaceID": "\(ws.id.uuidString)",
+          "theme": "vivid",
+          "isSidebarCollapsed": false,
+          "isAdBlockEnabled": true
+        }
+        """
+        let decoded = try JSONDecoder().decode(BrowserState.self, from: Data(legacyJSON.utf8))
+        #expect(decoded.showFavicons == false)
     }
 
     @Test("StatePersistence recovers gracefully from corrupt JSON")

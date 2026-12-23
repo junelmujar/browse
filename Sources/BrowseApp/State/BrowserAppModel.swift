@@ -6,6 +6,7 @@ import BrowseCore
 enum SettingsTab: String, CaseIterable {
     case appearance = "Appearance"
     case extensions = "Extensions"
+    case shortcuts = "Shortcuts"
 }
 
 enum WorkspaceEditorMode: Identifiable, Equatable {
@@ -27,6 +28,8 @@ final class BrowserAppModel {
     let contentBlocker: ContentBlockerManager
     let extensionManager: ExtensionRuntimeManager
     let webViewPool: WebViewPool
+    let networkMonitor = NetworkMonitor()
+    private let extensionConfigWindows = ExtensionConfigurationWindowManager()
     private let persistence: StatePersistence
 
     // UI Overlays
@@ -43,6 +46,7 @@ final class BrowserAppModel {
     var dropTargetSiteIndex: Int?
     var draggingWorkspaceID: UUID?
     var dropTargetWorkspaceIndex: Int?
+    var dropTargetWorkspaceIDForSite: UUID?
 
     // Per-site WebKit back/forward navigation state
     private(set) var siteHistoryState: [UUID: (canGoBack: Bool, canGoForward: Bool)] = [:]
@@ -56,6 +60,9 @@ final class BrowserAppModel {
         self.webViewPool = WebViewPool(contentBlocker: contentBlocker, extensionManager: extensionManager)
 
         wireWebViewCallbacks()
+        networkMonitor.onConnectionRestored = { [weak self] in
+            self?.reloadSitesAfterReconnect()
+        }
 
         Task {
             await contentBlocker.prepare()
@@ -63,9 +70,9 @@ final class BrowserAppModel {
     }
 
     private func wireWebViewCallbacks() {
-        webViewPool.onNavigationMetadataChanged = { [weak self] siteID, title, urlString in
+        webViewPool.onNavigationMetadataChanged = { [weak self] siteID, title, urlString, faviconURLString in
             guard let self else { return }
-            self.engine.updateSite(id: siteID, title: title, urlString: urlString)
+            self.engine.updateSite(id: siteID, title: title, urlString: urlString, faviconURLString: faviconURLString)
             self.saveState()
         }
         webViewPool.onHistoryStateChanged = { [weak self] siteID, canGoBack, canGoForward in
@@ -139,6 +146,7 @@ final class BrowserAppModel {
         dropTargetSiteIndex = nil
         draggingWorkspaceID = nil
         dropTargetWorkspaceIndex = nil
+        dropTargetWorkspaceIDForSite = nil
     }
 
     // MARK: - Navigation & Sites
@@ -189,7 +197,17 @@ final class BrowserAppModel {
 
     func reloadActiveSite() {
         guard let active = activeSite else { return }
-        webViewPool.reload(siteID: active.id)
+        webViewPool.reload(siteID: active.id, fallbackURLString: active.urlString)
+    }
+
+    func reloadSitesAfterReconnect() {
+        var allSitesByID: [UUID: SiteTab] = [:]
+        for ws in state.workspaces {
+            for site in ws.sites {
+                allSitesByID[site.id] = site
+            }
+        }
+        webViewPool.reloadAfterReconnect(visibleSites: visibleSites, allSitesByID: allSitesByID)
     }
 
     func canGoBack(siteID: UUID) -> Bool {
@@ -234,6 +252,13 @@ final class BrowserAppModel {
         engine.moveSite(from: sourceIndex, to: destinationIndex)
         clearDragState()
         saveState()
+    }
+
+    func moveSite(id siteID: UUID, toWorkspaceID targetWorkspaceID: UUID) {
+        if engine.moveSite(id: siteID, toWorkspaceID: targetWorkspaceID) {
+            saveState()
+        }
+        clearDragState()
     }
 
     func nudgeActiveSite(delta: Int) {
@@ -341,6 +366,32 @@ final class BrowserAppModel {
         engine.setAdBlockEnabled(enabled)
         contentBlocker.setEnabled(enabled)
         saveState()
+    }
+
+    func setShowFavicons(_ enabled: Bool) {
+        engine.setShowFavicons(enabled)
+        saveState()
+    }
+
+    func openExtensionConfiguration(for record: InstalledExtensionRecord) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.extensionManager.ensureLoaded(for: record)
+            guard let url = self.extensionManager.configurationURL(for: record) else { return }
+            self.extensionConfigWindows.open(
+                record: record,
+                url: url,
+                extensionManager: self.extensionManager,
+                onOpenExternalURL: { [weak self] externalURL in
+                    self?.openURL(externalURL)
+                }
+            )
+        }
+    }
+
+    func removeExtension(id: String) {
+        extensionConfigWindows.close(id: id)
+        extensionManager.remove(id: id)
     }
 
     func openChromeWebStoreInTab() {

@@ -56,6 +56,10 @@ struct StatusBarView: View {
                 }
 
                 layoutModeControls
+
+                if !model.networkMonitor.isConnected {
+                    offlineIndicator
+                }
             }
 
             // Right: Next site names
@@ -205,5 +209,22 @@ struct StatusBarView: View {
                 .help("\(mode.label) mode (⌘\(shortcutKey))")
             }
         }
+    }
+
+    private var offlineIndicator: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "wifi.slash")
+                .font(.system(size: 10.5, weight: .semibold))
+            Text("Offline")
+                .font(.system(size: 11, weight: .semibold))
+        }
+        .foregroundStyle(Color(hex: "#F2B880"))
+        .padding(.horizontal, 8)
+        .frame(height: 24)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color(hex: "#F2B880").opacity(0.14))
+        )
+        .help("No internet connection — sites will reload automatically when back online")
     }
 }

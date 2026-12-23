@@ -231,6 +231,43 @@ public struct BrowserEngine: Equatable, Sendable {
         }
     }
 
+    @discardableResult
+    public mutating func moveSite(id siteID: UUID, toWorkspaceID targetWorkspaceID: UUID) -> Bool {
+        guard let targetWsIdx = state.workspaces.firstIndex(where: { $0.id == targetWorkspaceID }) else {
+            return false
+        }
+        guard let sourceWsIdx = state.workspaces.firstIndex(where: { ws in
+            ws.sites.contains(where: { $0.id == siteID })
+        }), sourceWsIdx != targetWsIdx else {
+            return false
+        }
+        guard let siteIdx = state.workspaces[sourceWsIdx].sites.firstIndex(where: { $0.id == siteID }) else {
+            return false
+        }
+
+        let movedSite = state.workspaces[sourceWsIdx].sites.remove(at: siteIdx)
+
+        let remaining = state.workspaces[sourceWsIdx].sites
+        if remaining.isEmpty {
+            state.workspaces[sourceWsIdx].activeSiteID = nil
+            state.workspaces[sourceWsIdx].viewportOffset = 0
+        } else {
+            if state.workspaces[sourceWsIdx].activeSiteID == siteID {
+                let nextIdx = min(siteIdx, remaining.count - 1)
+                state.workspaces[sourceWsIdx].activeSiteID = remaining[nextIdx].id
+            }
+            clampViewportOffset(inWorkspaceAt: sourceWsIdx)
+            if let activeID = state.workspaces[sourceWsIdx].activeSiteID {
+                ensureSiteVisible(siteID: activeID, inWorkspaceAt: sourceWsIdx)
+            }
+        }
+
+        state.workspaces[targetWsIdx].sites.append(movedSite)
+        state.workspaces[targetWsIdx].activeSiteID = movedSite.id
+        ensureSiteVisible(siteID: movedSite.id, inWorkspaceAt: targetWsIdx)
+        return true
+    }
+
     public mutating func nudgeActiveSite(delta: Int) {
         let wsIdx = activeWorkspaceIndex
         guard let activeID = state.workspaces[wsIdx].activeSiteID,
@@ -320,6 +357,10 @@ public struct BrowserEngine: Equatable, Sendable {
 
     public mutating func setAdBlockEnabled(_ enabled: Bool) {
         state.isAdBlockEnabled = enabled
+    }
+
+    public mutating func setShowFavicons(_ enabled: Bool) {
+        state.showFavicons = enabled
     }
 
     // MARK: - Helpers

@@ -389,6 +389,14 @@ public enum NewspaperModeScript {
                     font-weight: 700 !important;
                     color: #1A1815 !important;
                     font-size: 13px !important;
+                    text-decoration: none !important;
+                }
+                #${OVERLAY_ID} a.bn-masthead-name {
+                    cursor: pointer !important;
+                }
+                #${OVERLAY_ID} a.bn-masthead-name:hover {
+                    text-decoration: underline !important;
+                    text-underline-offset: 3px !important;
                 }
                 #${OVERLAY_ID} .bn-headline {
                     font-size: clamp(28px, 4vw, 44px) !important;
@@ -554,9 +562,14 @@ public enum NewspaperModeScript {
 
             const masthead = document.createElement('div');
             masthead.className = 'bn-masthead';
-            const mastName = document.createElement('span');
+            const hasOrigin = window.location.origin && window.location.origin !== 'null';
+            const mastName = document.createElement(hasOrigin ? 'a' : 'span');
             mastName.className = 'bn-masthead-name';
             mastName.textContent = host;
+            if (hasOrigin) {
+                mastName.href = window.location.origin + '/';
+                mastName.title = 'Go to ' + host + ' home page';
+            }
             const mastDate = document.createElement('span');
             mastDate.textContent = (isLinkIndex ? 'Wire Index · ' : 'Text Edition · ') + today;
             masthead.appendChild(mastName);
