@@ -1,0 +1,481 @@
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+import BrowseCore
+
+struct SidebarView: View {
+    @Bindable var model: BrowserAppModel
+    let onCloseWindow: () -> Void
+    let onMinimizeWindow: () -> Void
+    let onToggleFullscreen: () -> Void
+
+    @State private var hoveredSiteID: UUID?
+    @State private var hoveredWorkspaceID: UUID?
+
+    private var palette: ThemePalette { model.activePalette }
+    private var isCollapsed: Bool { model.state.isSidebarCollapsed }
+
+    var body: some View {
+        VStack(alignment: isCollapsed ? .center : .leading, spacing: 0) {
+            windowControlsSection
+                .padding(.top, 12)
+                .padding(.bottom, isCollapsed ? 14 : 18)
+                .padding(.horizontal, isCollapsed ? 0 : 12)
+
+            if isCollapsed {
+                collapsedWorkspaceList
+            } else {
+                expandedWorkspaceList
+            }
+
+            Spacer(minLength: 8)
+
+            bottomControlsSection
+                .padding(.horizontal, isCollapsed ? 0 : 12)
+                .padding(.bottom, 10)
+        }
+        .frame(width: isCollapsed ? 52 : 220)
+        .frame(maxHeight: .infinity)
+        .background(Color(palette.sidebarBackground))
+        .overlay(alignment: .trailing) {
+            Rectangle()
+                .fill(Color(palette.divider))
+                .frame(width: 1)
+        }
+    }
+
+    // MARK: - Window Controls
+
+    @ViewBuilder
+    private var windowControlsSection: some View {
+        if isCollapsed {
+            VStack(spacing: 8) {
+                windowButton(symbol: "xmark", help: "Close window", action: onCloseWindow)
+                windowButton(symbol: "minus", help: "Minimise window", action: onMinimizeWindow)
+                windowButton(
+                    symbol: model.isFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
+                    help: model.isFullscreen ? "Floating window" : "Full screen",
+                    action: onToggleFullscreen
+                )
+            }
+            .background(WindowDragHandle())
+        } else {
+            HStack(spacing: 8) {
+                windowButton(symbol: "xmark", help: "Close window", action: onCloseWindow)
+                windowButton(symbol: "minus", help: "Minimise window", action: onMinimizeWindow)
+                windowButton(
+                    symbol: model.isFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
+                    help: model.isFullscreen ? "Floating window" : "Full screen",
+                    action: onToggleFullscreen
+                )
+                Spacer()
+            }
+            .background(WindowDragHandle())
+        }
+    }
+
+    private func windowButton(symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 8, weight: .bold))
+                .foregroundStyle(Color(palette.windowButtonIcon))
+                .frame(width: 16, height: 16)
+                .background(Circle().fill(Color(palette.windowButtonBackground)))
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+
+    // MARK: - Expanded Sidebar
+
+    private var expandedWorkspaceList: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(model.state.workspaces.enumerated()), id: \.element.id) { wsIndex, workspace in
+                    let isActiveWorkspace = workspace.id == model.activeWorkspace.id
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        if model.dropTargetWorkspaceIndex == wsIndex {
+                            insertionLine
+                        }
+
+                        expandedWorkspaceHeader(workspace: workspace, isActive: isActiveWorkspace)
+                            .onDrag {
+                                model.draggingWorkspaceID = workspace.id
+                                return NSItemProvider(object: "workspace:\(workspace.id.uuidString)" as NSString)
+                            }
+                            .onDrop(of: [.text], delegate: WorkspaceDropDelegate(
+                                targetIndex: wsIndex,
+                                model: model
+                            ))
+
+                        if isActiveWorkspace && !workspace.sites.isEmpty {
+                            VStack(alignment: .leading, spacing: 2) {
+                                ForEach(Array(workspace.sites.enumerated()), id: \.element.id) { siteIndex, site in
+                                    VStack(spacing: 0) {
+                                        if model.dropTargetSiteIndex == siteIndex {
+                                            insertionLine
+                                        }
+                                        expandedSiteRow(site: site)
+                                            .onDrag {
+                                                model.draggingSiteID = site.id
+                                                return NSItemProvider(object: "site:\(site.id.uuidString)" as NSString)
+                                            }
+                                            .onDrop(of: [.text], delegate: SiteDropDelegate(
+                                                targetIndex: siteIndex,
+                                                model: model
+                                            ))
+                                    }
+                                }
+                            }
+                            .padding(.top, 2)
+                            .padding(.bottom, 8)
+                        }
+                    }
+                    .padding(.bottom, isActiveWorkspace ? 4 : 2)
+                }
+
+                Button {
+                    model.workspacePendingDelete = nil
+                    model.workspaceEditorMode = .create
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 12, weight: .medium))
+                        Text("New workspace")
+                            .font(.system(size: 12.5, weight: .regular))
+                        Spacer()
+                    }
+                    .foregroundStyle(Color(palette.secondaryText))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+            }
+            .padding(.horizontal, 8)
+        }
+    }
+
+    private func expandedWorkspaceHeader(workspace: Workspace, isActive: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: workspace.icon.symbolName)
+                .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
+                .frame(width: 16)
+            Text(workspace.name)
+                .font(.system(size: 13, weight: .semibold))
+                .lineLimit(1)
+            Spacer()
+            if isActive {
+                Button {
+                    model.workspacePendingDelete = nil
+                    model.workspaceEditorMode = .edit(workspace)
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Color(palette.secondaryText))
+                        .padding(4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Edit workspace")
+            } else if !workspace.sites.isEmpty {
+                Text("\(workspace.sites.count)")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Color(palette.mutedText))
+                    .padding(.trailing, 2)
+            }
+        }
+        .foregroundStyle(isActive ? Color(palette.primaryText) : Color(palette.secondaryText))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(hoveredWorkspaceID == workspace.id && !isActive ? Color(palette.surfaceHighlight) : .clear)
+        )
+        .opacity(model.draggingWorkspaceID == workspace.id ? 0.45 : 1.0)
+        .contentShape(Rectangle())
+        .onHover { isHovering in
+            hoveredWorkspaceID = isHovering ? workspace.id : (hoveredWorkspaceID == workspace.id ? nil : hoveredWorkspaceID)
+        }
+        .onTapGesture {
+            model.selectWorkspace(id: workspace.id)
+        }
+        .contextMenu {
+            Button("Edit workspace…") {
+                model.workspaceEditorMode = .edit(workspace)
+            }
+            if model.state.workspaces.count > 1 {
+                Button("Delete workspace…", role: .destructive) {
+                    model.workspacePendingDelete = workspace
+                }
+            }
+        }
+    }
+
+    private func expandedSiteRow(site: SiteTab) -> some View {
+        let isFocused = model.activeSite?.id == site.id
+        let isVisible = model.visibleSites.contains(where: { $0.id == site.id })
+        let isHovered = hoveredSiteID == site.id
+
+        return HStack(spacing: 9) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(Color(hex: site.badgeColorHex))
+                .frame(width: 9, height: 9)
+
+            Text(site.title)
+                .font(.system(size: 12.5, weight: isFocused ? .medium : .regular))
+                .foregroundStyle(isVisible ? Color(palette.primaryText) : Color(palette.secondaryText))
+                .lineLimit(1)
+
+            Spacer(minLength: 4)
+
+            if isFocused || isHovered {
+                Button {
+                    model.closeSite(id: site.id)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Color(palette.secondaryText))
+                        .padding(3)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Close site")
+            }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(
+                    isFocused
+                        ? Color(palette.surfaceActive)
+                        : (isVisible ? Color(palette.surfaceHighlight) : (isHovered ? Color(palette.surfaceHighlight).opacity(0.6) : .clear))
+                )
+        )
+        .opacity(model.draggingSiteID == site.id ? 0.45 : 1.0)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            hoveredSiteID = hovering ? site.id : (hoveredSiteID == site.id ? nil : hoveredSiteID)
+        }
+        .onTapGesture {
+            model.selectSite(id: site.id)
+        }
+    }
+
+    // MARK: - Collapsed Sidebar
+
+    private var collapsedWorkspaceList: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 10) {
+                ForEach(model.state.workspaces) { workspace in
+                    let isActive = workspace.id == model.activeWorkspace.id
+
+                    VStack(spacing: 6) {
+                        Button {
+                            model.selectWorkspace(id: workspace.id)
+                        } label: {
+                            Image(systemName: workspace.icon.symbolName)
+                                .font(.system(size: 13, weight: isActive ? .semibold : .regular))
+                                .foregroundStyle(isActive ? Color(palette.primaryText) : Color(palette.secondaryText))
+                                .frame(width: 30, height: 24)
+                        }
+                        .buttonStyle(.plain)
+                        .help(workspace.name)
+
+                        if isActive && !workspace.sites.isEmpty {
+                            VStack(spacing: 5) {
+                                ForEach(workspace.sites) { site in
+                                    let isVisible = model.visibleSites.contains(where: { $0.id == site.id })
+                                    let isFocused = model.activeSite?.id == site.id
+
+                                    Button {
+                                        model.selectSite(id: site.id)
+                                    } label: {
+                                        Text(site.initialLetter)
+                                            .font(.system(size: 10.5, weight: .bold))
+                                            .foregroundStyle(Color.black.opacity(0.82))
+                                            .frame(width: 22, height: 22)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                                    .fill(Color(hex: site.badgeColorHex))
+                                            )
+                                            .padding(3)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                                    .fill(isVisible ? Color(palette.surfaceActive) : .clear)
+                                            )
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                                    .stroke(isFocused ? Color(palette.focusOutline) : .clear, lineWidth: 1.5)
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help(site.title)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Button {
+                    model.workspaceEditorMode = .create
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Color(palette.secondaryText))
+                        .frame(width: 30, height: 28)
+                }
+                .buttonStyle(.plain)
+                .help("New workspace")
+            }
+        }
+    }
+
+    // MARK: - Bottom Controls
+
+    @ViewBuilder
+    private var bottomControlsSection: some View {
+        if isCollapsed {
+            VStack(spacing: 8) {
+                settingsButton
+                collapseButton
+            }
+        } else {
+            HStack(spacing: 8) {
+                collapseButton
+                settingsButton
+                Spacer()
+            }
+        }
+    }
+
+    private var collapseButton: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.16)) {
+                model.toggleSidebar()
+            }
+        } label: {
+            Image(systemName: "sidebar.left")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Color(palette.secondaryText))
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(isCollapsed ? "Expand sidebar" : "Collapse sidebar")
+    }
+
+    private var settingsButton: some View {
+        Button {
+            model.isOpenSitePresented = false
+            model.isEditAddressPresented = false
+            model.workspaceEditorMode = nil
+            model.isSettingsPresented.toggle()
+        } label: {
+            Image(systemName: "slider.horizontal.3")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(model.isSettingsPresented ? Color(palette.primaryText) : Color(palette.secondaryText))
+                .frame(width: 26, height: 26)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(model.isSettingsPresented ? Color(palette.surfaceActive) : .clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Settings")
+    }
+
+    private var insertionLine: some View {
+        Rectangle()
+            .fill(Color(palette.focusOutline))
+            .frame(height: 2)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+    }
+}
+
+// MARK: - Window Drag Handle
+
+private struct WindowDragHandle: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = DraggableNSView()
+        return view
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+private final class DraggableNSView: NSView {
+    override var mouseDownCanMoveWindow: Bool { true }
+}
+
+// MARK: - Drag & Drop Delegates
+
+private struct SiteDropDelegate: DropDelegate {
+    let targetIndex: Int
+    let model: BrowserAppModel
+
+    func dropEntered(info: DropInfo) {
+        if model.draggingSiteID != nil {
+            model.dropTargetSiteIndex = targetIndex
+        }
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard model.draggingSiteID != nil else { return DropProposal(operation: .forbidden) }
+        model.dropTargetSiteIndex = targetIndex
+        return DropProposal(operation: .move)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        guard let draggedID = model.draggingSiteID,
+              let sourceIdx = model.activeWorkspace.sites.firstIndex(where: { $0.id == draggedID }) else {
+            model.clearDragState()
+            return false
+        }
+        model.moveSite(from: sourceIdx, to: targetIndex)
+        return true
+    }
+
+    func dropExited(info: DropInfo) {
+        if model.dropTargetSiteIndex == targetIndex {
+            model.dropTargetSiteIndex = nil
+        }
+    }
+}
+
+private struct WorkspaceDropDelegate: DropDelegate {
+    let targetIndex: Int
+    let model: BrowserAppModel
+
+    func dropEntered(info: DropInfo) {
+        if model.draggingWorkspaceID != nil {
+            model.dropTargetWorkspaceIndex = targetIndex
+        }
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard model.draggingWorkspaceID != nil else { return DropProposal(operation: .forbidden) }
+        model.dropTargetWorkspaceIndex = targetIndex
+        return DropProposal(operation: .move)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        guard let draggedID = model.draggingWorkspaceID,
+              let sourceIdx = model.state.workspaces.firstIndex(where: { $0.id == draggedID }) else {
+            model.clearDragState()
+            return false
+        }
+        model.moveWorkspace(from: sourceIdx, to: targetIndex)
+        return true
+    }
+
+    func dropExited(info: DropInfo) {
+        if model.dropTargetWorkspaceIndex == targetIndex {
+            model.dropTargetWorkspaceIndex = nil
+        }
+    }
+}

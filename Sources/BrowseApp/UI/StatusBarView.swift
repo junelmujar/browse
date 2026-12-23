@@ -1,0 +1,158 @@
+import SwiftUI
+import BrowseCore
+
+struct StatusBarView: View {
+    @Bindable var model: BrowserAppModel
+
+    private var palette: ThemePalette { model.activePalette }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            // Left: Previous site names
+            HStack(spacing: 5) {
+                if let prev = model.previousLabel {
+                    Button {
+                        model.pagePrevious()
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text("Previous")
+                                .foregroundStyle(Color(palette.mutedText))
+                            Text(prev)
+                                .foregroundStyle(Color(palette.primaryText))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        .font(.system(size: 11.5, weight: .medium))
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            // Center: + button, address pill, layout mode segmented controls
+            HStack(spacing: 8) {
+                Button {
+                    model.isEditAddressPresented = false
+                    model.isOpenSitePresented.toggle()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(model.isOpenSitePresented ? Color.black : Color(palette.primaryText))
+                        .frame(width: 26, height: 24)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(model.isOpenSitePresented ? Color.white : .clear)
+                        )
+                }
+                .buttonStyle(.plain)
+                .help("Open a site (⌘T)")
+
+                if let activeSite = model.activeSite {
+                    addressPill(for: activeSite)
+                }
+
+                layoutModeControls
+            }
+
+            // Right: Next site names
+            HStack(spacing: 5) {
+                Spacer(minLength: 0)
+                if let next = model.nextLabel {
+                    Button {
+                        model.pageNext()
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text("Next")
+                                .foregroundStyle(Color(palette.mutedText))
+                            Text(next)
+                                .foregroundStyle(Color(palette.primaryText))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        .font(.system(size: 11.5, weight: .medium))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 36)
+        .background(Color(palette.statusBarBackground))
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Color(palette.divider))
+                .frame(height: 1)
+        }
+    }
+
+    private func addressPill(for site: SiteTab) -> some View {
+        HStack(spacing: 8) {
+            Button {
+                model.reloadActiveSite()
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color(palette.secondaryText))
+            }
+            .buttonStyle(.plain)
+            .help("Refresh (⌘R)")
+
+            Button {
+                model.isOpenSitePresented = false
+                model.isEditAddressPresented.toggle()
+            } label: {
+                Text(site.displayHost)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Color(palette.primaryText))
+                    .lineLimit(1)
+                    .frame(minWidth: 110, maxWidth: 200, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .help("Click to edit address (⌘L)")
+
+            Button {
+                model.closeSite(id: site.id)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color(palette.secondaryText))
+            }
+            .buttonStyle(.plain)
+            .help("Close site (⌘W)")
+        }
+        .padding(.horizontal, 9)
+        .frame(height: 24)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color(palette.addressPillBackground))
+        )
+    }
+
+    private var layoutModeControls: some View {
+        HStack(spacing: 2) {
+            ForEach(LayoutMode.allCases, id: \.self) { mode in
+                let isSelected = model.activeWorkspace.layoutMode == mode
+                Button {
+                    model.setLayoutMode(mode)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: mode.symbolName)
+                            .font(.system(size: 11, weight: .medium))
+                        Text(mode.label)
+                            .font(.system(size: 11.5, weight: .medium))
+                    }
+                    .foregroundStyle(isSelected ? Color(palette.primaryText) : Color(palette.secondaryText))
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(isSelected ? Color(palette.surfaceActive) : .clear)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
