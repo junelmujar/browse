@@ -57,6 +57,7 @@ struct WorkspaceEditorPopover: View {
                                 )
                         }
                         .buttonStyle(.plain)
+                        .help(icon.rawValue.capitalized)
                     }
                 }
             }
@@ -72,6 +73,7 @@ struct WorkspaceEditorPopover: View {
                             .foregroundStyle(Color(hex: "#B52A1D"))
                     }
                     .buttonStyle(.plain)
+                    .help("Delete this workspace")
                 }
 
                 Spacer()
@@ -86,6 +88,7 @@ struct WorkspaceEditorPopover: View {
                         .padding(.vertical, 8)
                 }
                 .buttonStyle(.plain)
+                .help("Cancel changes")
 
                 Button {
                     save()
@@ -101,6 +104,7 @@ struct WorkspaceEditorPopover: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .help(isEditing ? "Save workspace changes" : "Create workspace")
             }
             .padding(.top, 2)
         }

@@ -25,6 +25,7 @@ struct StatusBarView: View {
                         .font(.system(size: 11.5, weight: .medium))
                     }
                     .buttonStyle(.plain)
+                    .help("Previous: \(prev)")
                 }
                 Spacer(minLength: 0)
             }
@@ -73,6 +74,7 @@ struct StatusBarView: View {
                         .font(.system(size: 11.5, weight: .medium))
                     }
                     .buttonStyle(.plain)
+                    .help("Next: \(next)")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -113,6 +115,16 @@ struct StatusBarView: View {
             .help("Click to edit address (⌘L)")
 
             Button {
+                model.toggleActiveSiteTextOnlyMode()
+            } label: {
+                Image(systemName: site.isTextOnlyMode ? "newspaper.fill" : "newspaper")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(site.isTextOnlyMode ? Color(palette.focusOutline) : Color(palette.secondaryText))
+            }
+            .buttonStyle(.plain)
+            .help(site.isTextOnlyMode ? "Exit text-only newspaper mode (⌘⇧R)" : "Text-only newspaper mode (⌘⇧R)")
+
+            Button {
                 model.closeSite(id: site.id)
             } label: {
                 Image(systemName: "xmark")
@@ -134,16 +146,18 @@ struct StatusBarView: View {
         HStack(spacing: 2) {
             ForEach(LayoutMode.allCases, id: \.self) { mode in
                 let isSelected = model.activeWorkspace.layoutMode == mode
+                let shortcutKey = mode == .focus ? "1" : (mode == .split ? "2" : "3")
                 Button {
                     model.setLayoutMode(mode)
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: mode.symbolName)
                             .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(isSelected ? Color(palette.focusOutline) : Color(palette.secondaryText))
                         Text(mode.label)
                             .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(isSelected ? Color(palette.primaryText) : Color(palette.secondaryText))
                     }
-                    .foregroundStyle(isSelected ? Color(palette.primaryText) : Color(palette.secondaryText))
                     .padding(.horizontal, 8)
                     .frame(height: 24)
                     .background(
@@ -152,6 +166,7 @@ struct StatusBarView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .help("\(mode.label) mode (⌘\(shortcutKey))")
             }
         }
     }

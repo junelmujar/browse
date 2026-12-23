@@ -87,6 +87,7 @@ struct BrowserRootView: View {
             }
         }
         .frame(minWidth: 780, minHeight: 520)
+        .ignoresSafeArea(.container, edges: .top)
         .preferredColorScheme(model.activePalette.isLight ? .light : .dark)
         .onKeyPress(.escape) {
             if model.hasAnyOverlayOpen || model.draggingSiteID != nil || model.draggingWorkspaceID != nil {

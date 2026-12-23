@@ -256,6 +256,35 @@ public struct BrowserEngine: Equatable, Sendable {
         }
     }
 
+    public mutating func setSplitRatio(_ ratio: Double) {
+        let wsIdx = activeWorkspaceIndex
+        state.workspaces[wsIdx].splitRatio = min(max(ratio, Workspace.minSplitRatio), Workspace.maxSplitRatio)
+    }
+
+    public mutating func resetSplitRatio() {
+        setSplitRatio(0.5)
+    }
+
+    @discardableResult
+    public mutating func toggleTextOnlyMode(siteID: UUID) -> Bool {
+        for wsIdx in state.workspaces.indices {
+            if let siteIdx = state.workspaces[wsIdx].sites.firstIndex(where: { $0.id == siteID }) {
+                state.workspaces[wsIdx].sites[siteIdx].isTextOnlyMode.toggle()
+                return state.workspaces[wsIdx].sites[siteIdx].isTextOnlyMode
+            }
+        }
+        return false
+    }
+
+    public mutating func setTextOnlyMode(siteID: UUID, enabled: Bool) {
+        for wsIdx in state.workspaces.indices {
+            if let siteIdx = state.workspaces[wsIdx].sites.firstIndex(where: { $0.id == siteID }) {
+                state.workspaces[wsIdx].sites[siteIdx].isTextOnlyMode = enabled
+                return
+            }
+        }
+    }
+
     public mutating func pagePrevious() {
         let wsIdx = activeWorkspaceIndex
         let pageSize = state.workspaces[wsIdx].layoutMode.maxVisibleSites

@@ -1,0 +1,609 @@
+-------------------------------------
+Translated Report (Full Report Below)
+-------------------------------------
+Process:             Browse [85609]
+Path:                /Users/USER/Documents/*/Browse.app/Contents/MacOS/Browse
+Identifier:          com.browse.macos
+Version:             1.0.0 (1)
+Code Type:           ARM-64 (Native)
+Role:                Foreground
+Parent Process:      launchd [1]
+Coalition:           com.browse.macos [342692]
+User ID:             501
+
+Date/Time:           2026-12-23 13:21:16.7623 +1100
+Launch Time:         2026-12-23 13:19:19.4108 +1100
+Hardware Model:      Mac17,2
+OS Version:          macOS 26.7.1 (25G241)
+Release Type:        User
+
+Crash Reporter Key:  FA52414C-5416-2B7B-A53F-A089F83D7567
+Incident Identifier: 2400508F-9945-4B13-8E56-1CD346992399
+
+Sleep/Wake UUID:       B61DA4FD-3F28-439A-83BD-BFC8A3450B15
+
+Time Awake Since Boot: 1500000 seconds
+Time Since Wake:       14230 seconds
+
+System Integrity Protection: enabled
+
+Triggered by Thread: 0, Dispatch Queue: com.apple.main-thread
+
+Exception Type:    EXC_BREAKPOINT (SIGTRAP)
+Exception Codes:   0x0000000000000001, 0x0000000102437ca4
+
+Termination Reason:  Namespace SIGNAL, Code 5, Trace/BPT trap: 5
+Terminating Process: exc handler [85609]
+
+
+Thread 0 Crashed::  Dispatch queue: com.apple.main-thread
+0   Browse                        	       0x102437ca4 Swift runtime failure: Index out of range + 0 [inlined]
+1   Browse                        	       0x102437ca4 specialized Array._checkSubscript(_:wasNativeTypeChecked:) + 0 [inlined]
+2   Browse                        	       0x102437ca4 specialized Array.subscript.getter + 0 [inlined]
+3   Browse                        	       0x102437ca4 closure #1 in closure #1 in closure #1 in ViewportView.siteLayoutGrid.getter + 1696 (ViewportView.swift:80)
+4   Browse                        	       0x1024374c4 specialized closure #1 in HStack.init(alignment:spacing:content:) + 20 [inlined]
+5   Browse                        	       0x1024374c4 specialized _VariadicView.Tree.init(_:content:) + 48 [inlined]
+6   Browse                        	       0x1024374c4 specialized HStack.init(alignment:spacing:content:) + 56 [inlined]
+7   Browse                        	       0x1024374c4 closure #1 in closure #1 in ViewportView.siteLayoutGrid.getter + 140 (ViewportView.swift:74) [inlined]
+8   Browse                        	       0x1024374c4 specialized closure #1 in ZStack.init(alignment:content:) + 140 [inlined]
+9   Browse                        	       0x1024374c4 specialized _VariadicView.Tree.init(_:content:) + 140 [inlined]
+10  Browse                        	       0x1024374c4 specialized ZStack.init(alignment:content:) + 144 [inlined]
+11  Browse                        	       0x1024374c4 closure #1 in ViewportView.siteLayoutGrid.getter + 760 (ViewportView.swift:73)
+12  SwiftUICore                   	       0x23bdf82d8 partial apply for closure #1 in closure #1 in GeometryReader.Child.updateValue() + 64
+13  SwiftUICore                   	       0x23c1651e0 closure #1 in Attribute.syncMainIfReferences<A>(do:) + 188
+14  SwiftUICore                   	       0x23c163d5c Attribute.syncMainIfReferences<A>(do:) + 616
+15  SwiftUICore                   	       0x23bdf8280 partial apply for closure #1 in GeometryReader.Child.updateValue() + 116
+16  SwiftUICore                   	       0x23bff22f8 closure #1 in ObservationCenter._withObservation<A>(do:) + 48
+17  SwiftUICore                   	       0x23b92c7d4 partial apply for closure #1 in ObservationCenter._withObservation<A>(do:) + 28
+18  SwiftUICore                   	       0x23c163ff0 withUnsafeMutablePointer<A, B, C>(to:_:) + 160
+19  SwiftUICore                   	       0x23bdf6a8c GeometryReader.Child.updateValue() + 1828
+20  SwiftUICore                   	       0x23ba52ad8 partial apply for implicit closure #1 in closure #1 in closure #1 in Attribute.init<A>(_:) + 32
+21  AttributeGraph                	       0x1c4f4f384 AG::Graph::UpdateStack::update() + 496
+22  AttributeGraph                	       0x1c4f5ec58 AG::Subgraph::update(unsigned int) + 972
+23  SwiftUICore                   	       0x23bfe77a0 specialized GraphHost.runTransaction(_:do:id:) + 368
+24  SwiftUICore                   	       0x23bfca760 GraphHost.flushTransactions() + 180
+25  SwiftUICore                   	       0x23c536bb8 closure #1 in ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) + 420
+26  SwiftUICore                   	       0x23c534f7c ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:) + 584
+27  SwiftUI                       	       0x1c406cd6c closure #1 in NSHostingView.layout() + 484
+28  SwiftUI                       	       0x1c4087fcc <deduplicated_symbol> + 28
+29  SwiftUI                       	       0x1c4067084 <deduplicated_symbol> + 44
+30  AppKit                        	       0x1928aff58 +[NSAnimationContext runAnimationGroup:] + 56
+31  SwiftUI                       	       0x1c406cae4 NSHostingView.layout() + 480
+32  SwiftUI                       	       0x1c406d060 @objc NSHostingView.layout() + 28
+33  AppKit                        	       0x192dc450c 0x192860000 + 5653772
+34  AppKit                        	       0x192dc4534 0x192860000 + 5653812
+35  AppKit                        	       0x192d897a0 0x192860000 + 5412768
+36  AppKit                        	       0x192d89dec 0x192860000 + 5414380
+37  AppKit                        	       0x1935cd078 ___NSViewLayout_block_invoke + 624
+38  AppKit                        	       0x1928da2d8 NSPerformVisuallyAtomicChange + 128
+39  AppKit                        	       0x1928dec10 _NSViewLayout + 96
+40  AppKit                        	       0x1935c2d6c __36-[NSView _layoutSubtreeWithOldSize:]_block_invoke + 372
+41  AppKit                        	       0x1928da2d8 NSPerformVisuallyAtomicChange + 128
+42  AppKit                        	       0x1928deba4 -[NSView _layoutSubtreeWithOldSize:] + 100
+43  AppKit                        	       0x1935c2ea4 __36-[NSView _layoutSubtreeWithOldSize:]_block_invoke + 684
+44  AppKit                        	       0x1928da2d8 NSPerformVisuallyAtomicChange + 128
+45  AppKit                        	       0x1928deba4 -[NSView _layoutSubtreeWithOldSize:] + 100
+46  AppKit                        	       0x1935c393c __56-[NSView _layoutSubtreeIfNeededAndAllowTemporaryEngine:]_block_invoke + 908
+47  AppKit                        	       0x1928da2d8 NSPerformVisuallyAtomicChange + 128
+48  AppKit                        	       0x1928de780 -[NSView _layoutSubtreeIfNeededAndAllowTemporaryEngine:] + 100
+49  AppKit                        	       0x1928da2d8 NSPerformVisuallyAtomicChange + 128
+50  AppKit                        	       0x1928de710 -[NSView layoutSubtreeIfNeeded] + 96
+51  AppKit                        	       0x1938a1958 -[NSWindow(NSConstraintBasedLayoutInternal) _layoutViewTree] + 120
+52  AppKit                        	       0x1938a1b70 -[NSWindow(NSConstraintBasedLayoutInternal) layoutIfNeeded] + 240
+53  AppKit                        	       0x19293ce60 __NSWindowGetDisplayCycleObserverForLayout_block_invoke + 364
+54  AppKit                        	       0x19293c364 NSDisplayCycleObserverInvoke + 168
+55  AppKit                        	       0x19293bfe0 NSDisplayCycleFlush + 656
+56  QuartzCore                    	       0x198499d9c CA::Transaction::run_commit_handlers(CATransactionPhase) + 120
+57  QuartzCore                    	       0x1984983d8 CA::Transaction::commit() + 324
+58  QuartzCore                    	       0x1986962bc CA::Transaction::flush_as_runloop_observer(bool) + 140
+59  AppKit                        	       0x1931d30c8 stepTransactionFlush + 220
+60  UpdateCycle                   	       0x2861342f4 UC::DriverCore::continueProcessing() + 84
+61  CoreFoundation                	       0x18e460394 __CFRUNLOOP_IS_CALLING_OUT_TO_AN_OBSERVER_CALLBACK_FUNCTION__ + 36
+62  CoreFoundation                	       0x18e460290 __CFRunLoopDoObservers + 648
+63  CoreFoundation                	       0x18e5324d8 _CFRunLoopRunSpecificWithOptions + 484
+64  HIToolbox                     	       0x19b24e560 RunCurrentEventLoopInMode + 320
+65  HIToolbox                     	       0x19b2518bc ReceiveNextEventCommon + 488
+66  HIToolbox                     	       0x19b3db14c _BlockUntilNextEventMatchingListInMode + 48
+67  AppKit                        	       0x192f453d0 _DPSBlockUntilNextEventMatchingListInMode + 228
+68  AppKit                        	       0x192899084 _DPSNextEvent + 576
+69  AppKit                        	       0x19342e96c -[NSApplication(NSEventRouting) _nextEventMatchingEventMask:untilDate:inMode:dequeue:] + 688
+70  AppKit                        	       0x19342e678 -[NSApplication(NSEventRouting) nextEventMatchingMask:untilDate:inMode:dequeue:] + 72
+71  AppKit                        	       0x19288c13c -[NSApplication run] + 368
+72  Browse                        	       0x1023e0b8c static BrowseAppDelegate.main() + 72 (BrowseAppMain.swift:16) [inlined]
+73  Browse                        	       0x1023e0b8c static BrowseAppDelegate.$main() + 72 (/<compiler-generated>:5) [inlined]
+74  Browse                        	       0x1023e0b8c BrowseApp_main + 84
+75  dyld                          	       0x18dfd84e4 start + 6992
+
+Thread 1:: com.apple.NSEventThread
+0   libsystem_kernel.dylib        	       0x18e35fc34 mach_msg2_trap + 8
+1   libsystem_kernel.dylib        	       0x18e3725a4 mach_msg2_internal + 76
+2   libsystem_kernel.dylib        	       0x18e3689c0 mach_msg_overwrite + 480
+3   libsystem_kernel.dylib        	       0x18e35ffc0 mach_msg + 24
+4   CoreFoundation                	       0x18e461158 __CFRunLoopServiceMachPort + 160
+5   CoreFoundation                	       0x18e45fa44 __CFRunLoopRun + 1188
+6   CoreFoundation                	       0x18e532508 _CFRunLoopRunSpecificWithOptions + 532
+7   AppKit                        	       0x1929bacac _NSEventThread + 184
+8   libsystem_pthread.dylib       	       0x18e3a3c58 _pthread_start + 136
+9   libsystem_pthread.dylib       	       0x18e39ec1c thread_start + 8
+
+Thread 2:: JavaScriptCore libpas scavenger
+0   libsystem_kernel.dylib        	       0x18e36350c __psynch_cvwait + 8
+1   libsystem_pthread.dylib       	       0x18e3a4128 _pthread_cond_wait + 980
+2   JavaScriptCore                	       0x1b1fdc0c4 scavenger_thread_main + 1416
+3   libsystem_pthread.dylib       	       0x18e3a3c58 _pthread_start + 136
+4   libsystem_pthread.dylib       	       0x18e39ec1c thread_start + 8
+
+Thread 3:: WebCore: Scrolling
+0   libsystem_kernel.dylib        	       0x18e35fc34 mach_msg2_trap + 8
+1   libsystem_kernel.dylib        	       0x18e3725a4 mach_msg2_internal + 76
+2   libsystem_kernel.dylib        	       0x18e3689c0 mach_msg_overwrite + 480
+3   libsystem_kernel.dylib        	       0x18e35ffc0 mach_msg + 24
+4   CoreFoundation                	       0x18e461158 __CFRunLoopServiceMachPort + 160
+5   CoreFoundation                	       0x18e45fa44 __CFRunLoopRun + 1188
+6   CoreFoundation                	       0x18e532508 _CFRunLoopRunSpecificWithOptions + 532
+7   CoreFoundation                	       0x18e4d5b74 CFRunLoopRun + 64
+8   JavaScriptCore                	       0x1b05d7100 WTF::Detail::CallableWrapper<WTF::RunLoop::create(WTF::ASCIILiteral, WTF::ThreadType, WTF::Thread::QOS)::$_0, void>::call() + 244
+9   JavaScriptCore                	       0x1b061ec74 WTF::Thread::entryPoint(WTF::Thread::NewThreadContext*) + 300
+10  JavaScriptCore                	       0x1b036f364 WTF::wtfThreadEntryPoint(void*) + 16
+11  libsystem_pthread.dylib       	       0x18e3a3c58 _pthread_start + 136
+12  libsystem_pthread.dylib       	       0x18e39ec1c thread_start + 8
+
+Thread 4:: Log work queue
+0   libsystem_kernel.dylib        	       0x18e35fbb0 semaphore_wait_trap + 8
+1   WebKit                        	       0x1b9e850cc WTF::Detail::CallableWrapper<IPC::StreamConnectionWorkQueue::startProcessingThread()::$_0, void>::call() + 52
+2   JavaScriptCore                	       0x1b061ec74 WTF::Thread::entryPoint(WTF::Thread::NewThreadContext*) + 300
+3   JavaScriptCore                	       0x1b036f364 WTF::wtfThreadEntryPoint(void*) + 16
+4   libsystem_pthread.dylib       	       0x18e3a3c58 _pthread_start + 136
+5   libsystem_pthread.dylib       	       0x18e39ec1c thread_start + 8
+
+Thread 5:: CVDisplayLink
+0   libsystem_kernel.dylib        	       0x18e36350c __psynch_cvwait + 8
+1   libsystem_pthread.dylib       	       0x18e3a4154 _pthread_cond_wait + 1024
+2   CoreVideo                     	       0x198d69b44 CVDisplayLink::waitUntil(unsigned long long) + 336
+3   CoreVideo                     	       0x198d68c2c CVDisplayLink::runIOThread() + 452
+4   libsystem_pthread.dylib       	       0x18e3a3c58 _pthread_start + 136
+5   libsystem_pthread.dylib       	       0x18e39ec1c thread_start + 8
+
+Thread 6:
+
+Thread 7:
+
+Thread 8:
+
+Thread 9:
+
+Thread 10:
+
+Thread 11:: CVDisplayLink
+0   libsystem_kernel.dylib        	       0x18e36350c __psynch_cvwait + 8
+1   libsystem_pthread.dylib       	       0x18e3a4154 _pthread_cond_wait + 1024
+2   CoreVideo                     	       0x198d69b44 CVDisplayLink::waitUntil(unsigned long long) + 336
+3   CoreVideo                     	       0x198d68c2c CVDisplayLink::runIOThread() + 452
+4   libsystem_pthread.dylib       	       0x18e3a3c58 _pthread_start + 136
+5   libsystem_pthread.dylib       	       0x18e39ec1c thread_start + 8
+
+
+Thread 0 crashed with ARM Thread State (64-bit):
+    x0: 0x000000016da21360   x1: 0x0000000200000003   x2: 0x000000010249bdc8   x3: 0x0000000000000001
+    x4: 0x000001aa00000003   x5: 0x0000000000000004   x6: 0x000001aa00000003   x7: 0x0000000000000004
+    x8: 0x0000000000000001   x9: 0x00000001024b8000  x10: 0x0000000000000001  x11: 0x0000000000000000
+   x12: 0xa38a8b80e3e560bb  x13: 0x13a5c981c429ad8a  x14: 0xbbe4629acd5bea8c  x15: 0x0000000a465fc000
+   x16: 0x0000000200000003  x17: 0x0000000000000003  x18: 0x0000000000000000  x19: 0x0000000a46ccc480
+   x20: 0x000000016da21360  x21: 0x0000000102f42d90  x22: 0x000000016da21390  x23: 0x000000016da21360
+   x24: 0x000000016da213f0  x25: 0x000000010245dd28  x26: 0x0000000000000020  x27: 0x0000000a46500880
+   x28: 0x0000000a4688ead8   fp: 0x000000016da21940   lr: 0x0000000102437a7c
+    sp: 0x000000016da21020   pc: 0x0000000102437ca4 cpsr: 0x80000000
+   far: 0x0000000000000000  esr: 0xf2000001 (Breakpoint) brk 1
+
+Binary Images:
+       0x1023d8000 -        0x1024abfff com.browse.macos (1.0.0) <d39e3805-0af6-3076-8fae-c82d06c95709> /Users/USER/Documents/*/Browse.app/Contents/MacOS/Browse
+       0x1028fc000 -        0x102907fff libobjc-trampolines.dylib (*) <8cfeaac9-8f96-3b83-a58f-f314f4bf326a> /usr/lib/libobjc-trampolines.dylib
+       0x127ee4000 -        0x12889ffff com.apple.AGXMetalG17G (353.14) <94e1f220-0a4c-32b7-86be-2711301c5f73> /System/Library/Extensions/AGXMetalG17G.bundle/Contents/MacOS/AGXMetalG17G
+       0x126fc8000 -        0x12702bfff com.apple.AppleMetalOpenGLRenderer (1.0) <fd7c41ca-e53c-3102-9523-be2bbc010303> /System/Library/Extensions/AppleMetalOpenGLRenderer.bundle/Contents/MacOS/AppleMetalOpenGLRenderer
+       0x10aa38000 -        0x10aa53fff com.apple.security.csparser (3.0) <bae904bc-4bfc-36c3-a445-9440030e8d65> /System/Library/Frameworks/Security.framework/Versions/A/PlugIns/csparser.bundle/Contents/MacOS/csparser
+       0x23b803000 -        0x23c75f91f com.apple.SwiftUICore (7.6.1) <de742658-fdab-309b-aac6-b288fbaceccc> /System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore
+       0x1c4f42000 -        0x1c4f870ff com.apple.AttributeGraph (7.0.80) <c577e7dd-50fe-3bd0-8aed-cd244623f3bb> /System/Library/PrivateFrameworks/AttributeGraph.framework/Versions/A/AttributeGraph
+       0x1c37f2000 -        0x1c4f4105f com.apple.SwiftUI (7.6.1) <7bb67541-ba31-3997-b68b-b2418504526e> /System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI
+       0x192860000 -        0x193f8349f com.apple.AppKit (6.9) <3c90c255-d239-3b5c-9213-9c5d383bef9c> /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit
+       0x198496000 -        0x1988abe3f com.apple.QuartzCore (1195.17.2) <df88b985-e9a5-310b-990f-1ecbb86ce4cc> /System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore
+       0x286133000 -        0x2861351ff com.apple.UpdateCycle (1) <762758ef-eff3-3bbc-8284-12bb6c7c816c> /System/Library/PrivateFrameworks/UpdateCycle.framework/Versions/A/UpdateCycle
+       0x18e3e3000 -        0x18e94191f com.apple.CoreFoundation (6.9) <adb84143-d965-3b3d-9ba5-eab165a96490> /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation
+       0x19b191000 -        0x19b48c11f com.apple.HIToolbox (2.1.1) <d37f9155-09ce-348f-af59-f65ac1e03de6> /System/Library/Frameworks/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework/Versions/A/HIToolbox
+       0x18dfb8000 -        0x18e06b4ff dyld (*) <0263b88e-0b22-3b33-bbc0-483be879b513> /usr/lib/dyld
+               0x0 - 0xffffffffffffffff ??? (*) <00000000-0000-0000-0000-000000000000> ???
+       0x18e35f000 -        0x18e39c2f7 libsystem_kernel.dylib (*) <ee805b14-29f2-360d-9a2c-3221a1211833> /usr/lib/system/libsystem_kernel.dylib
+       0x18e39d000 -        0x18e3a9b3b libsystem_pthread.dylib (*) <a58beabd-7ac0-35f8-bcff-e4ffbd79e938> /usr/lib/system/libsystem_pthread.dylib
+       0x1b036a000 -        0x1b2255abf com.apple.JavaScriptCore (21624) <860c9b0c-447a-3232-b43e-3c322fd728d2> /System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore
+       0x1b8c7e000 -        0x1ba324b3f com.apple.WebKit (21624) <e7b663cb-92d9-31bd-8aed-bd338a8fb154> /System/Library/Frameworks/WebKit.framework/Versions/A/WebKit
+       0x198d66000 -        0x198de6bbf com.apple.CoreVideo (1.8) <97d8f3be-3618-3d1c-b091-6f58be12fad1> /System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo
+
+External Modification Summary:
+  Calls made by other processes targeting this process:
+    task_for_pid: 0
+    thread_create: 0
+    thread_set_state: 0
+  Calls made by this process:
+    task_for_pid: 0
+    thread_create: 0
+    thread_set_state: 0
+  Calls made by all processes on this machine:
+    task_for_pid: 0
+    thread_create: 0
+    thread_set_state: 0
+
+VM Region Summary:
+ReadOnly portion of Libraries: Total=1.8G resident=0K(0%) swapped_out_or_unallocated=1.8G(100%)
+Writable regions: Total=4.4G written=1137K(0%) resident=705K(0%) swapped_out=432K(0%) unallocated=4.4G(100%)
+
+                                VIRTUAL   REGION 
+REGION TYPE                        SIZE    COUNT (non-coalesced) 
+===========                     =======  ======= 
+Accelerate framework               128K        1 
+Activity Tracing                   256K        1 
+AttributeGraph Data               1024K        1 
+ColorSync                           32K        2 
+CoreAnimation                     1616K      100 
+CoreGraphics                        80K        5 
+CoreUI image data                  544K        7 
+Dispatch continuations            80.0M        1 
+Foundation                          48K        2 
+JS VM Gigacage (reserved)          4.0G        1         reserved VM address space (unallocated)
+Kernel Alloc Once                   32K        1 
+MALLOC                            61.3M       22 
+MALLOC guard page                 3776K        4 
+SQLite page cache                  256K        2 
+STACK GUARD                       56.2M       12 
+Stack                             13.8M       12 
+VM_ALLOCATE                       1360K       28 
+WebKit Malloc                    192.1M        5 
+WebKit Malloc (reserved)          64.0M        1         reserved VM address space (unallocated)
+__AUTH                            6139K      652 
+__AUTH_CONST                      90.7M     1041 
+__CTF                               824        1 
+__DATA                            34.7M      994 
+__DATA_CONST                      34.9M     1050 
+__DATA_DIRTY                      8506K      899 
+__FONT_DATA                        2352        1 
+__GLSLBUILTINS                    5176K        1 
+__LINKEDIT                       577.2M        6 
+__OBJC_RO                         79.2M        1 
+__OBJC_RW                         2600K        1 
+__TEXT                             1.2G     1072 
+__TPRO_CONST                       128K        2 
+mapped file                      288.6M       56 
+page table in kernel               705K        1 
+shared memory                      896K       16 
+===========                     =======  ======= 
+TOTAL                              6.8G     6002 
+TOTAL, minus reserved VM space     2.7G     6002 
+
+
+-----------
+Full Report
+-----------
+
+{"app_name":"Browse","timestamp":"2026-12-23 13:21:18.00 +1100","app_version":"1.0.0","slice_uuid":"d39e3805-0af6-3076-8fae-c82d06c95709","build_version":"1","platform":1,"bundleID":"com.browse.macos","share_with_app_devs":0,"is_first_party":0,"bug_type":"309","os_version":"macOS 26.7.1 (25G241)","roots_installed":0,"name":"Browse","incident_id":"2400508F-9945-4B13-8E56-1CD346992399"}
+{
+  "uptime" : 1500000,
+  "procRole" : "Foreground",
+  "version" : 2,
+  "userID" : 501,
+  "deployVersion" : 210,
+  "modelCode" : "Mac17,2",
+  "coalitionID" : 342692,
+  "osVersion" : {
+    "train" : "macOS 26.7.1",
+    "build" : "25G241",
+    "releaseType" : "User"
+  },
+  "captureTime" : "2026-12-23 13:21:16.7623 +1100",
+  "codeSigningMonitor" : 2,
+  "incident" : "2400508F-9945-4B13-8E56-1CD346992399",
+  "pid" : 85609,
+  "translated" : false,
+  "cpuType" : "ARM-64",
+  "procLaunch" : "2026-12-23 13:19:19.4108 +1100",
+  "procStartAbsTime" : 37339664444311,
+  "procExitAbsTime" : 37342480429390,
+  "procName" : "Browse",
+  "procPath" : "\/Users\/USER\/Documents\/*\/Browse.app\/Contents\/MacOS\/Browse",
+  "bundleInfo" : {"CFBundleShortVersionString":"1.0.0","CFBundleVersion":"1","CFBundleIdentifier":"com.browse.macos"},
+  "storeInfo" : {"deviceIdentifierForVendor":"6AB0CF14-BFFD-5604-B1CC-DF9169034C28","thirdParty":true},
+  "parentProc" : "launchd",
+  "parentPid" : 1,
+  "coalitionName" : "com.browse.macos",
+  "crashReporterKey" : "FA52414C-5416-2B7B-A53F-A089F83D7567",
+  "appleIntelligenceStatus" : {"state":"unavailable","reasons":["notOptedIn","assetIsNotReady"]},
+  "developerMode" : 1,
+  "codeSigningID" : "Browse",
+  "codeSigningTeamID" : "",
+  "codeSigningFlags" : 570556929,
+  "codeSigningValidationCategory" : 10,
+  "codeSigningTrustLevel" : 4294967295,
+  "codeSigningAuxiliaryInfo" : 0,
+  "instructionByteStream" : {"beforePC":"\/XtHqfRPRqn2V0Wp+F9EqfpnQ6n8b0Kp6SNBbesryGzAA1\/WIAAg1A==","atPC":"IAAg1OkjuW38bwGp+mcCqfhfA6n2VwSp9E8Fqf17Bqn9gwGR\/4M00Q=="},
+  "bootSessionUUID" : "E2D736E7-0AC5-4DF1-90AA-3F25C8C1B016",
+  "wakeTime" : 14230,
+  "sleepWakeUUID" : "B61DA4FD-3F28-439A-83BD-BFC8A3450B15",
+  "sip" : "enabled",
+  "exception" : {"codes":"0x0000000000000001, 0x0000000102437ca4","rawCodes":[1,4332944548],"type":"EXC_BREAKPOINT","signal":"SIGTRAP"},
+  "termination" : {"flags":0,"code":5,"namespace":"SIGNAL","indicator":"Trace\/BPT trap: 5","byProc":"exc handler","byPid":85609},
+  "os_fault" : {"process":"Browse"},
+  "extMods" : {"caller":{"thread_create":0,"thread_set_state":0,"task_for_pid":0},"system":{"thread_create":0,"thread_set_state":0,"task_for_pid":0},"targeted":{"thread_create":0,"thread_set_state":0,"task_for_pid":0},"warnings":0},
+  "faultingThread" : 0,
+  "threads" : [{"triggered":true,"id":62114257,"threadState":{"x":[{"value":6134305632},{"value":8589934595,"symbolLocation":515,"symbol":"_OBJC_$_PROP_LIST_SCNParticleSystemJSExport"},{"value":4333354440,"symbolLocation":0,"symbol":"nominal type descriptor for BrowserState"},{"value":1},{"value":1829656068099},{"value":4},{"value":1829656068099},{"value":4},{"value":1},{"value":4333469696,"symbolLocation":0,"symbol":"demangling cache variable for type metadata for _ConditionalContent<_ConditionalContent<(<<opaque return type of View.onTapGesture(count:perform:)>>.0)?, _ConditionalContent<GeometryReader<ZStack<TupleView<(HStack<TupleView<(ModifiedContent<<<opaque return type of View.onTapGesture(count:perform:)>>.0, _FrameLayout>, <<opaque return type of View.help(_:)>>.0, ModifiedContent<<<opaque return type of View.onTapGesture(count:perform:)>>.0, _FrameLayout>)>>, ModifiedContent<ModifiedContent<Color, _ContentShapeModifier<Rectangle>>, _AllowsHitTestingModifier>?)>>>, <<opaque return type of View.onTapGesture(count:perform:)>>.0>?>, VStack<TupleView<(HStack<ForEach<[SiteTab], UUID, <<opaque return type of View.onTapGesture(count:perform:)>>.0>>, HStack<ForEach<[SiteTab], UUID, <<opaque return type of View.onTapGesture(count:perform:)>>.0>>?)>>>"},{"value":1},{"value":0},{"value":11784384760663859387},{"value":1415759217056918922},{"value":13539054796792392332},{"value":44130353152},{"value":8589934595,"symbolLocation":515,"symbol":"_OBJC_$_PROP_LIST_SCNParticleSystemJSExport"},{"value":3},{"value":0},{"value":44137497728},{"value":6134305632},{"value":4344524176},{"value":6134305680},{"value":6134305632},{"value":6134305776},{"value":4333100328,"sourceFile":"\/<compiler-generated>","symbol":"type metadata accessor for BrowserEngine","symbolLocation":0},{"value":32},{"value":44129323136},{"value":44133051096}],"flavor":"ARM_THREAD_STATE64","lr":{"value":4332943996},"cpsr":{"value":2147483648},"fp":{"value":6134307136},"sp":{"value":6134304800},"esr":{"value":4060086273,"description":"(Breakpoint) brk 1"},"pc":{"value":4332944548,"matchesCrashFrame":1},"far":{"value":0}},"queue":"com.apple.main-thread","frames":[{"imageOffset":392356,"sourceFile":"\/<compiler-generated>","symbol":"Swift runtime failure: Index out of range","imageIndex":0,"symbolLocation":0,"inline":true},{"imageOffset":392356,"sourceFile":"\/<compiler-generated>","symbol":"specialized Array._checkSubscript(_:wasNativeTypeChecked:)","imageIndex":0,"symbolLocation":0,"inline":true},{"imageOffset":392356,"sourceFile":"\/<compiler-generated>","symbol":"specialized Array.subscript.getter","imageIndex":0,"symbolLocation":0,"inline":true},{"imageOffset":392356,"sourceLine":80,"sourceFile":"ViewportView.swift","symbol":"closure #1 in closure #1 in closure #1 in ViewportView.siteLayoutGrid.getter","imageIndex":0,"symbolLocation":1696},{"imageOffset":390340,"sourceFile":"\/<compiler-generated>","symbol":"specialized closure #1 in HStack.init(alignment:spacing:content:)","imageIndex":0,"symbolLocation":20,"inline":true},{"imageOffset":390340,"sourceFile":"\/<compiler-generated>","symbol":"specialized _VariadicView.Tree.init(_:content:)","imageIndex":0,"symbolLocation":48,"inline":true},{"imageOffset":390340,"sourceFile":"\/<compiler-generated>","symbol":"specialized HStack.init(alignment:spacing:content:)","imageIndex":0,"symbolLocation":56,"inline":true},{"symbol":"closure #1 in closure #1 in ViewportView.siteLayoutGrid.getter","inline":true,"imageIndex":0,"imageOffset":390340,"symbolLocation":140,"sourceLine":74,"sourceFile":"ViewportView.swift"},{"imageOffset":390340,"sourceFile":"\/<compiler-generated>","symbol":"specialized closure #1 in ZStack.init(alignment:content:)","imageIndex":0,"symbolLocation":140,"inline":true},{"imageOffset":390340,"sourceFile":"\/<compiler-generated>","symbol":"specialized _VariadicView.Tree.init(_:content:)","imageIndex":0,"symbolLocation":140,"inline":true},{"imageOffset":390340,"sourceFile":"\/<compiler-generated>","symbol":"specialized ZStack.init(alignment:content:)","imageIndex":0,"symbolLocation":144,"inline":true},{"imageOffset":390340,"sourceLine":73,"sourceFile":"ViewportView.swift","symbol":"closure #1 in ViewportView.siteLayoutGrid.getter","imageIndex":0,"symbolLocation":760},{"imageOffset":6247128,"symbol":"partial apply for closure #1 in closure #1 in GeometryReader.Child.updateValue()","symbolLocation":64,"imageIndex":5},{"imageOffset":9839072,"symbol":"closure #1 in Attribute.syncMainIfReferences<A>(do:)","symbolLocation":188,"imageIndex":5},{"imageOffset":9833820,"symbol":"Attribute.syncMainIfReferences<A>(do:)","symbolLocation":616,"imageIndex":5},{"imageOffset":6247040,"symbol":"partial apply for closure #1 in GeometryReader.Child.updateValue()","symbolLocation":116,"imageIndex":5},{"imageOffset":8319736,"symbol":"closure #1 in ObservationCenter._withObservation<A>(do:)","symbolLocation":48,"imageIndex":5},{"imageOffset":1218516,"symbol":"partial apply for closure #1 in ObservationCenter._withObservation<A>(do:)","symbolLocation":28,"imageIndex":5},{"imageOffset":9834480,"symbol":"withUnsafeMutablePointer<A, B, C>(to:_:)","symbolLocation":160,"imageIndex":5},{"imageOffset":6240908,"symbol":"GeometryReader.Child.updateValue()","symbolLocation":1828,"imageIndex":5},{"imageOffset":2423512,"symbol":"partial apply for implicit closure #1 in closure #1 in closure #1 in Attribute.init<A>(_:)","symbolLocation":32,"imageIndex":5},{"imageOffset":54148,"symbol":"AG::Graph::UpdateStack::update()","symbolLocation":496,"imageIndex":6},{"imageOffset":117848,"symbol":"AG::Subgraph::update(unsigned int)","symbolLocation":972,"imageIndex":6},{"imageOffset":8275872,"symbol":"specialized GraphHost.runTransaction(_:do:id:)","symbolLocation":368,"imageIndex":5},{"imageOffset":8157024,"symbol":"GraphHost.flushTransactions()","symbolLocation":180,"imageIndex":5},{"imageOffset":13843384,"symbol":"closure #1 in ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:)","symbolLocation":420,"imageIndex":5},{"imageOffset":13836156,"symbol":"ViewGraphRootValueUpdater.render(interval:updateDisplayList:targetTimestamp:)","symbolLocation":584,"imageIndex":5},{"imageOffset":8891756,"symbol":"closure #1 in NSHostingView.layout()","symbolLocation":484,"imageIndex":7},{"imageOffset":9002956,"symbol":"<deduplicated_symbol>","symbolLocation":28,"imageIndex":7},{"imageOffset":8867972,"symbol":"<deduplicated_symbol>","symbolLocation":44,"imageIndex":7},{"imageOffset":327512,"symbol":"+[NSAnimationContext runAnimationGroup:]","symbolLocation":56,"imageIndex":8},{"imageOffset":8891108,"symbol":"NSHostingView.layout()","symbolLocation":480,"imageIndex":7},{"imageOffset":8892512,"symbol":"@objc NSHostingView.layout()","symbolLocation":28,"imageIndex":7},{"imageOffset":5653772,"imageIndex":8},{"imageOffset":5653812,"imageIndex":8},{"imageOffset":5412768,"imageIndex":8},{"imageOffset":5414380,"imageIndex":8},{"imageOffset":14078072,"symbol":"___NSViewLayout_block_invoke","symbolLocation":624,"imageIndex":8},{"imageOffset":500440,"symbol":"NSPerformVisuallyAtomicChange","symbolLocation":128,"imageIndex":8},{"imageOffset":519184,"symbol":"_NSViewLayout","symbolLocation":96,"imageIndex":8},{"imageOffset":14036332,"symbol":"__36-[NSView _layoutSubtreeWithOldSize:]_block_invoke","symbolLocation":372,"imageIndex":8},{"imageOffset":500440,"symbol":"NSPerformVisuallyAtomicChange","symbolLocation":128,"imageIndex":8},{"imageOffset":519076,"symbol":"-[NSView _layoutSubtreeWithOldSize:]","symbolLocation":100,"imageIndex":8},{"imageOffset":14036644,"symbol":"__36-[NSView _layoutSubtreeWithOldSize:]_block_invoke","symbolLocation":684,"imageIndex":8},{"imageOffset":500440,"symbol":"NSPerformVisuallyAtomicChange","symbolLocation":128,"imageIndex":8},{"imageOffset":519076,"symbol":"-[NSView _layoutSubtreeWithOldSize:]","symbolLocation":100,"imageIndex":8},{"imageOffset":14039356,"symbol":"__56-[NSView _layoutSubtreeIfNeededAndAllowTemporaryEngine:]_block_invoke","symbolLocation":908,"imageIndex":8},{"imageOffset":500440,"symbol":"NSPerformVisuallyAtomicChange","symbolLocation":128,"imageIndex":8},{"imageOffset":518016,"symbol":"-[NSView _layoutSubtreeIfNeededAndAllowTemporaryEngine:]","symbolLocation":100,"imageIndex":8},{"imageOffset":500440,"symbol":"NSPerformVisuallyAtomicChange","symbolLocation":128,"imageIndex":8},{"imageOffset":517904,"symbol":"-[NSView layoutSubtreeIfNeeded]","symbolLocation":96,"imageIndex":8},{"imageOffset":17045848,"symbol":"-[NSWindow(NSConstraintBasedLayoutInternal) _layoutViewTree]","symbolLocation":120,"imageIndex":8},{"imageOffset":17046384,"symbol":"-[NSWindow(NSConstraintBasedLayoutInternal) layoutIfNeeded]","symbolLocation":240,"imageIndex":8},{"imageOffset":904800,"symbol":"__NSWindowGetDisplayCycleObserverForLayout_block_invoke","symbolLocation":364,"imageIndex":8},{"imageOffset":901988,"symbol":"NSDisplayCycleObserverInvoke","symbolLocation":168,"imageIndex":8},{"imageOffset":901088,"symbol":"NSDisplayCycleFlush","symbolLocation":656,"imageIndex":8},{"imageOffset":15772,"symbol":"CA::Transaction::run_commit_handlers(CATransactionPhase)","symbolLocation":120,"imageIndex":9},{"imageOffset":9176,"symbol":"CA::Transaction::commit()","symbolLocation":324,"imageIndex":9},{"imageOffset":2097852,"symbol":"CA::Transaction::flush_as_runloop_observer(bool)","symbolLocation":140,"imageIndex":9},{"imageOffset":9908424,"symbol":"stepTransactionFlush","symbolLocation":220,"imageIndex":8},{"imageOffset":4852,"symbol":"UC::DriverCore::continueProcessing()","symbolLocation":84,"imageIndex":10},{"imageOffset":512916,"symbol":"__CFRUNLOOP_IS_CALLING_OUT_TO_AN_OBSERVER_CALLBACK_FUNCTION__","symbolLocation":36,"imageIndex":11},{"imageOffset":512656,"symbol":"__CFRunLoopDoObservers","symbolLocation":648,"imageIndex":11},{"imageOffset":1373400,"symbol":"_CFRunLoopRunSpecificWithOptions","symbolLocation":484,"imageIndex":11},{"imageOffset":775520,"symbol":"RunCurrentEventLoopInMode","symbolLocation":320,"imageIndex":12},{"imageOffset":788668,"symbol":"ReceiveNextEventCommon","symbolLocation":488,"imageIndex":12},{"imageOffset":2400588,"symbol":"_BlockUntilNextEventMatchingListInMode","symbolLocation":48,"imageIndex":12},{"imageOffset":7230416,"symbol":"_DPSBlockUntilNextEventMatchingListInMode","symbolLocation":228,"imageIndex":8},{"imageOffset":233604,"symbol":"_DPSNextEvent","symbolLocation":576,"imageIndex":8},{"imageOffset":12380524,"symbol":"-[NSApplication(NSEventRouting) _nextEventMatchingEventMask:untilDate:inMode:dequeue:]","symbolLocation":688,"imageIndex":8},{"imageOffset":12379768,"symbol":"-[NSApplication(NSEventRouting) nextEventMatchingMask:untilDate:inMode:dequeue:]","symbolLocation":72,"imageIndex":8},{"imageOffset":180540,"symbol":"-[NSApplication run]","symbolLocation":368,"imageIndex":8},{"symbol":"static BrowseAppDelegate.main()","inline":true,"imageIndex":0,"imageOffset":35724,"symbolLocation":72,"sourceLine":16,"sourceFile":"BrowseAppMain.swift"},{"symbol":"static BrowseAppDelegate.$main()","inline":true,"imageIndex":0,"imageOffset":35724,"symbolLocation":72,"sourceLine":5,"sourceFile":"\/<compiler-generated>"},{"imageOffset":35724,"sourceFile":"BrowseAppMain.swift","symbol":"BrowseApp_main","symbolLocation":84,"imageIndex":0},{"imageOffset":132324,"symbol":"start","symbolLocation":6992,"imageIndex":13}]},{"id":62114310,"name":"com.apple.NSEventThread","threadState":{"x":[{"value":268451845},{"value":21592279046},{"value":8589934592,"symbolLocation":512,"symbol":"_OBJC_$_PROP_LIST_SCNParticleSystemJSExport"},{"value":98968931401728},{"value":0},{"value":98968931401728},{"value":2},{"value":4294967295},{"value":0},{"value":17179869184},{"value":0},{"value":2},{"value":0},{"value":0},{"value":23043},{"value":0},{"value":18446744073709551569},{"value":8527215216},{"value":0},{"value":4294967295},{"value":2},{"value":98968931401728},{"value":0},{"value":98968931401728},{"value":21592279046},{"value":6137176200},{"value":8589934592,"symbolLocation":512,"symbol":"_OBJC_$_PROP_LIST_SCNParticleSystemJSExport"},{"value":18446744073709550527},{"value":4412409862}],"flavor":"ARM_THREAD_STATE64","lr":{"value":6680946084},"cpsr":{"value":0},"fp":{"value":6137176048},"sp":{"value":6137175968},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6680869940},"far":{"value":0}},"frames":[{"imageOffset":3124,"symbol":"mach_msg2_trap","symbolLocation":8,"imageIndex":15},{"imageOffset":79268,"symbol":"mach_msg2_internal","symbolLocation":76,"imageIndex":15},{"imageOffset":39360,"symbol":"mach_msg_overwrite","symbolLocation":480,"imageIndex":15},{"imageOffset":4032,"symbol":"mach_msg","symbolLocation":24,"imageIndex":15},{"imageOffset":516440,"symbol":"__CFRunLoopServiceMachPort","symbolLocation":160,"imageIndex":11},{"imageOffset":510532,"symbol":"__CFRunLoopRun","symbolLocation":1188,"imageIndex":11},{"imageOffset":1373448,"symbol":"_CFRunLoopRunSpecificWithOptions","symbolLocation":532,"imageIndex":11},{"imageOffset":1420460,"symbol":"_NSEventThread","symbolLocation":184,"imageIndex":8},{"imageOffset":27736,"symbol":"_pthread_start","symbolLocation":136,"imageIndex":16},{"imageOffset":7196,"symbol":"thread_start","symbolLocation":8,"imageIndex":16}]},{"id":62114314,"name":"JavaScriptCore libpas scavenger","threadState":{"x":[{"value":260},{"value":0},{"value":0},{"value":0},{"value":0},{"value":160},{"value":0},{"value":99999880},{"value":6137753256},{"value":0},{"value":0},{"value":2},{"value":2},{"value":0},{"value":0},{"value":0},{"value":305},{"value":8527213336},{"value":0},{"value":4500072512},{"value":4500072576},{"value":6137753824},{"value":99999880},{"value":0},{"value":0},{"value":289537},{"value":289792},{"value":0},{"value":8506548224,"symbolLocation":3224,"symbol":"jit_common_primitive_heap_support"}],"flavor":"ARM_THREAD_STATE64","lr":{"value":6681149736},"cpsr":{"value":1610612736},"fp":{"value":6137753376},"sp":{"value":6137753232},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6680884492},"far":{"value":0}},"frames":[{"imageOffset":17676,"symbol":"__psynch_cvwait","symbolLocation":8,"imageIndex":15},{"imageOffset":28968,"symbol":"_pthread_cond_wait","symbolLocation":980,"imageIndex":16},{"imageOffset":29827268,"symbol":"scavenger_thread_main","symbolLocation":1416,"imageIndex":17},{"imageOffset":27736,"symbol":"_pthread_start","symbolLocation":136,"imageIndex":16},{"imageOffset":7196,"symbol":"thread_start","symbolLocation":8,"imageIndex":16}]},{"id":62114396,"name":"WebCore: Scrolling","threadState":{"x":[{"value":268451845},{"value":21592279046},{"value":8589934592,"symbolLocation":512,"symbol":"_OBJC_$_PROP_LIST_SCNParticleSystemJSExport"},{"value":360704238419968},{"value":0},{"value":360704238419968},{"value":2},{"value":4294967295},{"value":0},{"value":17179869184},{"value":0},{"value":2},{"value":0},{"value":0},{"value":83983},{"value":35184372097024},{"value":18446744073709551569},{"value":8527215216},{"value":0},{"value":4294967295},{"value":2},{"value":360704238419968},{"value":0},{"value":360704238419968},{"value":21592279046},{"value":6138896328},{"value":8589934592,"symbolLocation":512,"symbol":"_OBJC_$_PROP_LIST_SCNParticleSystemJSExport"},{"value":18446744073709550527},{"value":4412409862}],"flavor":"ARM_THREAD_STATE64","lr":{"value":6680946084},"cpsr":{"value":0},"fp":{"value":6138896176},"sp":{"value":6138896096},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6680869940},"far":{"value":0}},"frames":[{"imageOffset":3124,"symbol":"mach_msg2_trap","symbolLocation":8,"imageIndex":15},{"imageOffset":79268,"symbol":"mach_msg2_internal","symbolLocation":76,"imageIndex":15},{"imageOffset":39360,"symbol":"mach_msg_overwrite","symbolLocation":480,"imageIndex":15},{"imageOffset":4032,"symbol":"mach_msg","symbolLocation":24,"imageIndex":15},{"imageOffset":516440,"symbol":"__CFRunLoopServiceMachPort","symbolLocation":160,"imageIndex":11},{"imageOffset":510532,"symbol":"__CFRunLoopRun","symbolLocation":1188,"imageIndex":11},{"imageOffset":1373448,"symbol":"_CFRunLoopRunSpecificWithOptions","symbolLocation":532,"imageIndex":11},{"imageOffset":994164,"symbol":"CFRunLoopRun","symbolLocation":64,"imageIndex":11},{"imageOffset":2543872,"symbol":"WTF::Detail::CallableWrapper<WTF::RunLoop::create(WTF::ASCIILiteral, WTF::ThreadType, WTF::Thread::QOS)::$_0, void>::call()","symbolLocation":244,"imageIndex":17},{"imageOffset":2837620,"symbol":"WTF::Thread::entryPoint(WTF::Thread::NewThreadContext*)","symbolLocation":300,"imageIndex":17},{"imageOffset":21348,"symbol":"WTF::wtfThreadEntryPoint(void*)","symbolLocation":16,"imageIndex":17},{"imageOffset":27736,"symbol":"_pthread_start","symbolLocation":136,"imageIndex":16},{"imageOffset":7196,"symbol":"thread_start","symbolLocation":8,"imageIndex":16}]},{"id":62114423,"name":"Log work queue","threadState":{"x":[{"value":14},{"value":4959000528},{"value":32},{"value":6142335280},{"value":8458959872,"symbolLocation":0,"symbol":"_os_log_current_test_callback"},{"value":1},{"value":0},{"value":6142341344},{"value":0},{"value":0},{"value":0},{"value":21},{"value":87808},{"value":87808},{"value":8503888208,"symbolLocation":0,"symbol":"OBJC_CLASS_$_OS_os_log"},{"value":8503888208,"symbolLocation":0,"symbol":"OBJC_CLASS_$_OS_os_log"},{"value":18446744073709551580},{"value":8527217712},{"value":0},{"value":4647289856},{"value":4647289896},{"value":6142341120},{"value":0},{"value":0},{"value":4647340416},{"value":0},{"value":0},{"value":0},{"value":0}],"flavor":"ARM_THREAD_STATE64","lr":{"value":7413977292},"cpsr":{"value":2147483648},"fp":{"value":6142340944},"sp":{"value":6142340912},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6680869808},"far":{"value":0}},"frames":[{"imageOffset":2992,"symbol":"semaphore_wait_trap","symbolLocation":8,"imageIndex":15},{"imageOffset":18903244,"symbol":"WTF::Detail::CallableWrapper<IPC::StreamConnectionWorkQueue::startProcessingThread()::$_0, void>::call()","symbolLocation":52,"imageIndex":18},{"imageOffset":2837620,"symbol":"WTF::Thread::entryPoint(WTF::Thread::NewThreadContext*)","symbolLocation":300,"imageIndex":17},{"imageOffset":21348,"symbol":"WTF::wtfThreadEntryPoint(void*)","symbolLocation":16,"imageIndex":17},{"imageOffset":27736,"symbol":"_pthread_start","symbolLocation":136,"imageIndex":16},{"imageOffset":7196,"symbol":"thread_start","symbolLocation":8,"imageIndex":16}]},{"id":62119437,"name":"CVDisplayLink","threadState":{"x":[{"value":260},{"value":0},{"value":0},{"value":0},{"value":0},{"value":65704},{"value":0},{"value":15651208},{"value":1379585},{"value":0},{"value":0},{"value":2},{"value":2},{"value":0},{"value":0},{"value":0},{"value":305},{"value":8527213336},{"value":0},{"value":44154699832},{"value":44154699896},{"value":1},{"value":15651208},{"value":0},{"value":0},{"value":1379585},{"value":1379840},{"value":8461204280,"symbolLocation":0,"symbol":"kZeroVideoTime"},{"value":37342480492703}],"flavor":"ARM_THREAD_STATE64","lr":{"value":6681149780},"cpsr":{"value":2684354560},"fp":{"value":6136606128},"sp":{"value":6136605984},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6680884492},"far":{"value":0}},"frames":[{"imageOffset":17676,"symbol":"__psynch_cvwait","symbolLocation":8,"imageIndex":15},{"imageOffset":29012,"symbol":"_pthread_cond_wait","symbolLocation":1024,"imageIndex":16},{"imageOffset":15172,"symbol":"CVDisplayLink::waitUntil(unsigned long long)","symbolLocation":336,"imageIndex":19},{"imageOffset":11308,"symbol":"CVDisplayLink::runIOThread()","symbolLocation":452,"imageIndex":19},{"imageOffset":27736,"symbol":"_pthread_start","symbolLocation":136,"imageIndex":16},{"imageOffset":7196,"symbol":"thread_start","symbolLocation":8,"imageIndex":16}]},{"id":62120511,"frames":[],"threadState":{"x":[{"value":6134886400},{"value":103955},{"value":6134349824},{"value":0},{"value":409604},{"value":18446744073709551615},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0}],"flavor":"ARM_THREAD_STATE64","lr":{"value":0},"cpsr":{"value":0},"fp":{"value":0},"sp":{"value":6134886400},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6681127944},"far":{"value":0}}},{"id":62123276,"frames":[],"threadState":{"x":[{"value":6138327040},{"value":109959},{"value":6137790464},{"value":0},{"value":409604},{"value":18446744073709551615},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0}],"flavor":"ARM_THREAD_STATE64","lr":{"value":0},"cpsr":{"value":0},"fp":{"value":0},"sp":{"value":6138327040},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6681127944},"far":{"value":0}}},{"id":62125628,"frames":[],"threadState":{"x":[{"value":6135459840},{"value":134915},{"value":6134923264},{"value":0},{"value":409604},{"value":18446744073709551615},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0}],"flavor":"ARM_THREAD_STATE64","lr":{"value":0},"cpsr":{"value":0},"fp":{"value":0},"sp":{"value":6135459840},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6681127944},"far":{"value":0}}},{"id":62125629,"frames":[],"threadState":{"x":[{"value":6136033280},{"value":119971},{"value":6135496704},{"value":0},{"value":409604},{"value":18446744073709551615},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0}],"flavor":"ARM_THREAD_STATE64","lr":{"value":0},"cpsr":{"value":0},"fp":{"value":0},"sp":{"value":6136033280},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6681127944},"far":{"value":0}}},{"id":62125630,"frames":[],"threadState":{"x":[{"value":6139473920},{"value":68715},{"value":6138937344},{"value":0},{"value":409604},{"value":18446744073709551615},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0},{"value":0}],"flavor":"ARM_THREAD_STATE64","lr":{"value":0},"cpsr":{"value":0},"fp":{"value":0},"sp":{"value":6139473920},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6681127944},"far":{"value":0}}},{"id":62125638,"name":"CVDisplayLink","threadState":{"x":[{"value":260},{"value":0},{"value":0},{"value":0},{"value":0},{"value":65704},{"value":0},{"value":18878125},{"value":1},{"value":0},{"value":0},{"value":2},{"value":2},{"value":0},{"value":0},{"value":0},{"value":305},{"value":8527213336},{"value":0},{"value":44154712120},{"value":44154712184},{"value":1},{"value":18878125},{"value":0},{"value":0},{"value":1},{"value":256},{"value":8461204280,"symbolLocation":0,"symbol":"kZeroVideoTime"},{"value":37342480790276}],"flavor":"ARM_THREAD_STATE64","lr":{"value":6681149780},"cpsr":{"value":2684354560},"fp":{"value":6140046768},"sp":{"value":6140046624},"esr":{"value":1442840704,"description":"(Syscall)"},"pc":{"value":6680884492},"far":{"value":0}},"frames":[{"imageOffset":17676,"symbol":"__psynch_cvwait","symbolLocation":8,"imageIndex":15},{"imageOffset":29012,"symbol":"_pthread_cond_wait","symbolLocation":1024,"imageIndex":16},{"imageOffset":15172,"symbol":"CVDisplayLink::waitUntil(unsigned long long)","symbolLocation":336,"imageIndex":19},{"imageOffset":11308,"symbol":"CVDisplayLink::runIOThread()","symbolLocation":452,"imageIndex":19},{"imageOffset":27736,"symbol":"_pthread_start","symbolLocation":136,"imageIndex":16},{"imageOffset":7196,"symbol":"thread_start","symbolLocation":8,"imageIndex":16}]}],
+  "usedImages" : [
+  {
+    "source" : "P",
+    "arch" : "arm64",
+    "base" : 4332552192,
+    "CFBundleShortVersionString" : "1.0.0",
+    "CFBundleIdentifier" : "com.browse.macos",
+    "size" : 868352,
+    "uuid" : "d39e3805-0af6-3076-8fae-c82d06c95709",
+    "path" : "\/Users\/USER\/Documents\/*\/Browse.app\/Contents\/MacOS\/Browse",
+    "name" : "Browse",
+    "CFBundleVersion" : "1"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 4337942528,
+    "size" : 49152,
+    "uuid" : "8cfeaac9-8f96-3b83-a58f-f314f4bf326a",
+    "path" : "\/usr\/lib\/libobjc-trampolines.dylib",
+    "name" : "libobjc-trampolines.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 4964892672,
+    "CFBundleShortVersionString" : "353.14",
+    "CFBundleIdentifier" : "com.apple.AGXMetalG17G",
+    "size" : 10207232,
+    "uuid" : "94e1f220-0a4c-32b7-86be-2711301c5f73",
+    "path" : "\/System\/Library\/Extensions\/AGXMetalG17G.bundle\/Contents\/MacOS\/AGXMetalG17G",
+    "name" : "AGXMetalG17G",
+    "CFBundleVersion" : "353.14"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 4949049344,
+    "CFBundleShortVersionString" : "1.0",
+    "CFBundleIdentifier" : "com.apple.AppleMetalOpenGLRenderer",
+    "size" : 409600,
+    "uuid" : "fd7c41ca-e53c-3102-9523-be2bbc010303",
+    "path" : "\/System\/Library\/Extensions\/AppleMetalOpenGLRenderer.bundle\/Contents\/MacOS\/AppleMetalOpenGLRenderer",
+    "name" : "AppleMetalOpenGLRenderer",
+    "CFBundleVersion" : "1"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 4473454592,
+    "CFBundleShortVersionString" : "3.0",
+    "CFBundleIdentifier" : "com.apple.security.csparser",
+    "size" : 114688,
+    "uuid" : "bae904bc-4bfc-36c3-a445-9440030e8d65",
+    "path" : "\/System\/Library\/Frameworks\/Security.framework\/Versions\/A\/PlugIns\/csparser.bundle\/Contents\/MacOS\/csparser",
+    "name" : "csparser",
+    "CFBundleVersion" : "61901.160.44.701.4"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 9588191232,
+    "CFBundleShortVersionString" : "7.6.1",
+    "CFBundleIdentifier" : "com.apple.SwiftUICore",
+    "size" : 16107808,
+    "uuid" : "de742658-fdab-309b-aac6-b288fbaceccc",
+    "path" : "\/System\/Library\/Frameworks\/SwiftUICore.framework\/Versions\/A\/SwiftUICore",
+    "name" : "SwiftUICore",
+    "CFBundleVersion" : "7.6.1"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7599300608,
+    "CFBundleShortVersionString" : "7.0.80",
+    "CFBundleIdentifier" : "com.apple.AttributeGraph",
+    "size" : 282880,
+    "uuid" : "c577e7dd-50fe-3bd0-8aed-cd244623f3bb",
+    "path" : "\/System\/Library\/PrivateFrameworks\/AttributeGraph.framework\/Versions\/A\/AttributeGraph",
+    "name" : "AttributeGraph",
+    "CFBundleVersion" : "7.0.80"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7574855680,
+    "CFBundleShortVersionString" : "7.6.1",
+    "CFBundleIdentifier" : "com.apple.SwiftUI",
+    "size" : 24440928,
+    "uuid" : "7bb67541-ba31-3997-b68b-b2418504526e",
+    "path" : "\/System\/Library\/Frameworks\/SwiftUI.framework\/Versions\/A\/SwiftUI",
+    "name" : "SwiftUI",
+    "CFBundleVersion" : "7.6.1"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6753222656,
+    "CFBundleShortVersionString" : "6.9",
+    "CFBundleIdentifier" : "com.apple.AppKit",
+    "size" : 24261792,
+    "uuid" : "3c90c255-d239-3b5c-9213-9c5d383bef9c",
+    "path" : "\/System\/Library\/Frameworks\/AppKit.framework\/Versions\/C\/AppKit",
+    "name" : "AppKit",
+    "CFBundleVersion" : "2685.70.102"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6849912832,
+    "CFBundleShortVersionString" : "1195.17.2",
+    "CFBundleIdentifier" : "com.apple.QuartzCore",
+    "size" : 4283968,
+    "uuid" : "df88b985-e9a5-310b-990f-1ecbb86ce4cc",
+    "path" : "\/System\/Library\/Frameworks\/QuartzCore.framework\/Versions\/A\/QuartzCore",
+    "name" : "QuartzCore",
+    "CFBundleVersion" : "1195.17.2"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 10839339008,
+    "CFBundleShortVersionString" : "1",
+    "CFBundleIdentifier" : "com.apple.UpdateCycle",
+    "size" : 8704,
+    "uuid" : "762758ef-eff3-3bbc-8284-12bb6c7c816c",
+    "path" : "\/System\/Library\/PrivateFrameworks\/UpdateCycle.framework\/Versions\/A\/UpdateCycle",
+    "name" : "UpdateCycle",
+    "CFBundleVersion" : "1"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6681407488,
+    "CFBundleShortVersionString" : "6.9",
+    "CFBundleIdentifier" : "com.apple.CoreFoundation",
+    "size" : 5630240,
+    "uuid" : "adb84143-d965-3b3d-9ba5-eab165a96490",
+    "path" : "\/System\/Library\/Frameworks\/CoreFoundation.framework\/Versions\/A\/CoreFoundation",
+    "name" : "CoreFoundation",
+    "CFBundleVersion" : "5026.6.7.2"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6897078272,
+    "CFBundleShortVersionString" : "2.1.1",
+    "CFBundleIdentifier" : "com.apple.HIToolbox",
+    "size" : 3125536,
+    "uuid" : "d37f9155-09ce-348f-af59-f65ac1e03de6",
+    "path" : "\/System\/Library\/Frameworks\/Carbon.framework\/Versions\/A\/Frameworks\/HIToolbox.framework\/Versions\/A\/HIToolbox",
+    "name" : "HIToolbox"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6677037056,
+    "size" : 734464,
+    "uuid" : "0263b88e-0b22-3b33-bbc0-483be879b513",
+    "path" : "\/usr\/lib\/dyld",
+    "name" : "dyld"
+  },
+  {
+    "size" : 0,
+    "source" : "A",
+    "base" : 0,
+    "uuid" : "00000000-0000-0000-0000-000000000000"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6680866816,
+    "size" : 250616,
+    "uuid" : "ee805b14-29f2-360d-9a2c-3221a1211833",
+    "path" : "\/usr\/lib\/system\/libsystem_kernel.dylib",
+    "name" : "libsystem_kernel.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6681120768,
+    "size" : 52028,
+    "uuid" : "a58beabd-7ac0-35f8-bcff-e4ffbd79e938",
+    "path" : "\/usr\/lib\/system\/libsystem_pthread.dylib",
+    "name" : "libsystem_pthread.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7251337216,
+    "CFBundleShortVersionString" : "21624",
+    "CFBundleIdentifier" : "com.apple.JavaScriptCore",
+    "size" : 32422592,
+    "uuid" : "860c9b0c-447a-3232-b43e-3c322fd728d2",
+    "path" : "\/System\/Library\/Frameworks\/JavaScriptCore.framework\/Versions\/A\/JavaScriptCore",
+    "name" : "JavaScriptCore",
+    "CFBundleVersion" : "21624.5.1.11.3"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7395074048,
+    "CFBundleShortVersionString" : "21624",
+    "CFBundleIdentifier" : "com.apple.WebKit",
+    "size" : 23751488,
+    "uuid" : "e7b663cb-92d9-31bd-8aed-bd338a8fb154",
+    "path" : "\/System\/Library\/Frameworks\/WebKit.framework\/Versions\/A\/WebKit",
+    "name" : "WebKit",
+    "CFBundleVersion" : "21624.5.1.11.3"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6859153408,
+    "CFBundleShortVersionString" : "1.8",
+    "CFBundleIdentifier" : "com.apple.CoreVideo",
+    "size" : 527296,
+    "uuid" : "97d8f3be-3618-3d1c-b091-6f58be12fad1",
+    "path" : "\/System\/Library\/Frameworks\/CoreVideo.framework\/Versions\/A\/CoreVideo",
+    "name" : "CoreVideo",
+    "CFBundleVersion" : "0.0"
+  }
+],
+  "sharedCache" : {
+  "base" : 6675906560,
+  "size" : 6003228672,
+  "uuid" : "7e67d54e-9d3d-3298-aabd-5dfa045343c0"
+},
+  "vmSummary" : "ReadOnly portion of Libraries: Total=1.8G resident=0K(0%) swapped_out_or_unallocated=1.8G(100%)\nWritable regions: Total=4.4G written=1137K(0%) resident=705K(0%) swapped_out=432K(0%) unallocated=4.4G(100%)\n\n                                VIRTUAL   REGION \nREGION TYPE                        SIZE    COUNT (non-coalesced) \n===========                     =======  ======= \nAccelerate framework               128K        1 \nActivity Tracing                   256K        1 \nAttributeGraph Data               1024K        1 \nColorSync                           32K        2 \nCoreAnimation                     1616K      100 \nCoreGraphics                        80K        5 \nCoreUI image data                  544K        7 \nDispatch continuations            80.0M        1 \nFoundation                          48K        2 \nJS VM Gigacage (reserved)          4.0G        1         reserved VM address space (unallocated)\nKernel Alloc Once                   32K        1 \nMALLOC                            61.3M       22 \nMALLOC guard page                 3776K        4 \nSQLite page cache                  256K        2 \nSTACK GUARD                       56.2M       12 \nStack                             13.8M       12 \nVM_ALLOCATE                       1360K       28 \nWebKit Malloc                    192.1M        5 \nWebKit Malloc (reserved)          64.0M        1         reserved VM address space (unallocated)\n__AUTH                            6139K      652 \n__AUTH_CONST                      90.7M     1041 \n__CTF                               824        1 \n__DATA                            34.7M      994 \n__DATA_CONST                      34.9M     1050 \n__DATA_DIRTY                      8506K      899 \n__FONT_DATA                        2352        1 \n__GLSLBUILTINS                    5176K        1 \n__LINKEDIT                       577.2M        6 \n__OBJC_RO                         79.2M        1 \n__OBJC_RW                         2600K        1 \n__TEXT                             1.2G     1072 \n__TPRO_CONST                       128K        2 \nmapped file                      288.6M       56 \npage table in kernel               705K        1 \nshared memory                      896K       16 \n===========                     =======  ======= \nTOTAL                              6.8G     6002 \nTOTAL, minus reserved VM space     2.7G     6002 \n",
+  "legacyInfo" : {
+  "threadTriggered" : {
+    "queue" : "com.apple.main-thread"
+  }
+},
+  "logWritingSignature" : "b760ab533c93e8b73dad436436f000b72f475e0b",
+  "bug_type" : "309",
+  "roots_installed" : 0,
+  "trmStatus" : 1,
+  "trialInfo" : {
+  "rollouts" : [
+    {
+      "rolloutId" : "68095e8ecb2a9d1eaa8463c9",
+      "factorPackIds" : [
+        "68bf4eacb556ea03e19aed49"
+      ],
+      "deploymentId" : 240000008
+    },
+    {
+      "rolloutId" : "60186475825c62000ccf5450",
+      "factorPackIds" : [
+
+      ],
+      "deploymentId" : 240000083
+    }
+  ],
+  "experiments" : [
+
+  ]
+}
+}
+
+Model: Mac17,2, BootROM 20457.1.29, proc 10:4:6:0 processors, 16 GB, SMC 
+Graphics: Apple M5, Apple M5, Built-In
+Display: Acer KA240HQ, 1920 x 1080 (1080p FHD - Full High Definition), Main, MirrorOff, Online
+Display: Color LCD, 3024 x 1964 Retina, MirrorOff, Online
+Display: Acer KA240HQ, 1920 x 1080 (1080p FHD - Full High Definition), MirrorOff, Online
+Memory Module: LPDDR5, Micron
+AirPort: spairport_wireless_card_type_wifi (0x14E4, 0x4388), wl0: Jul 10 2026 02:04:56 version 23.50.20.2.41.51.209 FWID 01-fa2c3dc1
+IO80211_driverkit-1566.5 "IO80211_driverkit-1566.5" Aug 18 2026 17:41:25
+AirPort: 
+Bluetooth: Version (null), 0 services, 0 devices, 0 incoming serial ports
+Network Service: Wi-Fi, AirPort, en0
+Thunderbolt Bus: MacBook Pro, Apple Inc.
+Thunderbolt Bus: MacBook Pro, Apple Inc.
+Thunderbolt Bus: MacBook Pro, Apple Inc.

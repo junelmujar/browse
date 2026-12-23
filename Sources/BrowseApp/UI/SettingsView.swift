@@ -69,6 +69,7 @@ struct SettingsView: View {
                             )
                     }
                     .buttonStyle(.plain)
+                    .help("\(tab.rawValue) settings")
                 }
             }
 
@@ -88,6 +89,7 @@ struct SettingsView: View {
                     )
             }
             .buttonStyle(.plain)
+            .help("Close Settings")
         }
     }
 

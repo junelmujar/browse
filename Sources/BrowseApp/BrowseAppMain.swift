@@ -42,6 +42,7 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         )
 
         let hostingView = NSHostingView(rootView: rootView)
+        hostingView.safeAreaRegions = []
         let window = FramelessBrowserWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -66,6 +67,13 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         window.center()
         window.makeKeyAndOrderFront(nil)
         self.window = window
+
+        // Open full screen by default on launch
+        DispatchQueue.main.async {
+            if !window.styleMask.contains(.fullScreen) {
+                window.toggleFullScreen(nil)
+            }
+        }
     }
 
     // MARK: - NSWindowDelegate
@@ -118,6 +126,9 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         let viewMenuItem = NSMenuItem()
         let viewMenu = NSMenu(title: "View")
         viewMenu.addItem(withTitle: "Reload Site", action: #selector(reloadSite), keyEquivalent: "r")
+        let textOnlyItem = NSMenuItem(title: "Text-Only Newspaper Mode", action: #selector(toggleTextOnlyMode), keyEquivalent: "R")
+        textOnlyItem.keyEquivalentModifierMask = [.command, .shift]
+        viewMenu.addItem(textOnlyItem)
         viewMenu.addItem(withTitle: "Back", action: #selector(goBack), keyEquivalent: "[")
         viewMenu.addItem(withTitle: "Forward", action: #selector(goForward), keyEquivalent: "]")
         viewMenu.addItem(.separator())
@@ -164,6 +175,7 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     @objc private func reloadSite() { model.reloadActiveSite() }
+    @objc private func toggleTextOnlyMode() { model.toggleActiveSiteTextOnlyMode() }
     @objc private func goBack() { model.goBackActiveSite() }
     @objc private func goForward() { model.goForwardActiveSite() }
     @objc private func setFocusMode() { model.setLayoutMode(.focus) }

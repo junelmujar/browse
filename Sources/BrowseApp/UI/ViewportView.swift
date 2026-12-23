@@ -1,9 +1,13 @@
+import AppKit
 import SwiftUI
 import WebKit
 import BrowseCore
 
 struct ViewportView: View {
     @Bindable var model: BrowserAppModel
+    @State private var isResizingSplit: Bool = false
+    @State private var isHoveringSplitDivider: Bool = false
+    @State private var dragStartRatio: Double?
 
     private var palette: ThemePalette { model.activePalette }
     private var visible: [SiteTab] { model.visibleSites }
@@ -45,50 +49,168 @@ struct ViewportView: View {
                     )
             }
             .buttonStyle(.plain)
+            .help("Open a site (⌘T)")
         }
     }
 
-    // MARK: - Focus / Split / Grid Layout
+    // MARK: - Focus / Split / Grid Layout (Stable Single-Level Hierarchy)
 
-    @ViewBuilder
+    /// Renders all visible sites in one flat `ForEach` so switching between Focus, Split,
+    /// and Grid repositions existing `WebViewContainer` instances without tearing down or
+    /// reparenting `WKWebView`s (which previously could leave panes blank).
     private var siteLayoutGrid: some View {
-        switch layoutMode {
-        case .focus:
-            if let site = visible.first {
-                paneView(for: site, showFocusOutline: false)
-            }
+        GeometryReader { proxy in
+            let sites = visible
+            let size = CGSize(width: max(1, proxy.size.width), height: max(1, proxy.size.height))
+            let handleWidth: CGFloat = 6
+            let frames = computePaneFrames(
+                count: sites.count,
+                mode: layoutMode,
+                in: size,
+                splitRatio: model.activeWorkspace.splitRatio,
+                handleWidth: handleWidth
+            )
+            let showOutline = sites.count > 1 && layoutMode != .focus
 
-        case .split:
-            HStack(spacing: 2) {
-                ForEach(visible) { site in
-                    paneView(for: site, showFocusOutline: visible.count > 1)
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(sites.enumerated()), id: \.element.id) { index, site in
+                    let rect = index < frames.count ? frames[index] : CGRect(origin: .zero, size: size)
+                    paneView(for: site, showFocusOutline: showOutline)
+                        .frame(width: max(1, rect.width), height: max(1, rect.height))
+                        .offset(x: rect.minX, y: rect.minY)
                 }
-            }
 
-        case .grid:
-            let topRow = Array(visible.prefix(2))
-            let bottomRow = visible.count > 2 ? Array(visible.dropFirst(2)) : []
-            VStack(spacing: 2) {
-                HStack(spacing: 2) {
-                    ForEach(topRow) { site in
-                        paneView(for: site, showFocusOutline: visible.count > 1)
-                    }
-                }
-                if !bottomRow.isEmpty {
-                    HStack(spacing: 2) {
-                        ForEach(bottomRow) { site in
-                            paneView(for: site, showFocusOutline: visible.count > 1)
-                        }
+                if layoutMode == .split && sites.count == 2 {
+                    let usableWidth = max(1, size.width - handleWidth)
+                    let leftWidth = usableWidth * CGFloat(model.activeWorkspace.splitRatio)
+
+                    splitResizeHandle(usableWidth: usableWidth)
+                        .frame(width: handleWidth, height: size.height)
+                        .offset(x: leftWidth, y: 0)
+
+                    // Transparent shield prevents WKWebView from swallowing drag events mid-resize
+                    if isResizingSplit {
+                        Color.clear
+                            .frame(width: size.width, height: size.height)
+                            .contentShape(Rectangle())
+                            .allowsHitTesting(true)
                     }
                 }
             }
         }
+    }
+
+    private func computePaneFrames(
+        count: Int,
+        mode: LayoutMode,
+        in size: CGSize,
+        splitRatio: Double,
+        handleWidth: CGFloat
+    ) -> [CGRect] {
+        guard count > 0 else { return [] }
+        let width = max(1, size.width)
+        let height = max(1, size.height)
+
+        if mode == .focus || count == 1 {
+            return [CGRect(x: 0, y: 0, width: width, height: height)]
+        }
+
+        if mode == .split && count == 2 {
+            let usableWidth = max(1, width - handleWidth)
+            let leftWidth = usableWidth * CGFloat(splitRatio)
+            let rightWidth = max(1, usableWidth - leftWidth)
+            return [
+                CGRect(x: 0, y: 0, width: leftWidth, height: height),
+                CGRect(x: leftWidth + handleWidth, y: 0, width: rightWidth, height: height)
+            ]
+        }
+
+        // Grid mode (2, 3, or 4 visible sites)
+        let gap: CGFloat = 2
+        if count == 2 {
+            let colW = max(1, (width - gap) / 2)
+            let rightW = max(1, width - colW - gap)
+            return [
+                CGRect(x: 0, y: 0, width: colW, height: height),
+                CGRect(x: colW + gap, y: 0, width: rightW, height: height)
+            ]
+        }
+
+        let colW = max(1, (width - gap) / 2)
+        let rightW = max(1, width - colW - gap)
+        let rowH = max(1, (height - gap) / 2)
+        let bottomH = max(1, height - rowH - gap)
+
+        if count == 3 {
+            return [
+                CGRect(x: 0, y: 0, width: colW, height: rowH),
+                CGRect(x: colW + gap, y: 0, width: rightW, height: rowH),
+                CGRect(x: 0, y: rowH + gap, width: width, height: bottomH)
+            ]
+        }
+
+        return [
+            CGRect(x: 0, y: 0, width: colW, height: rowH),
+            CGRect(x: colW + gap, y: 0, width: rightW, height: rowH),
+            CGRect(x: 0, y: rowH + gap, width: colW, height: bottomH),
+            CGRect(x: colW + gap, y: rowH + gap, width: rightW, height: bottomH)
+        ]
+    }
+
+    private func splitResizeHandle(usableWidth: CGFloat) -> some View {
+        ZStack {
+            Rectangle()
+                .fill(Color(palette.canvasBackground))
+                .frame(width: 6)
+
+            Rectangle()
+                .fill(
+                    (isResizingSplit || isHoveringSplitDivider)
+                        ? Color(palette.focusOutline)
+                        : Color(palette.divider)
+                )
+                .frame(width: (isResizingSplit || isHoveringSplitDivider) ? 2 : 1)
+        }
+        .frame(width: 6)
+        .frame(maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            isHoveringSplitDivider = hovering
+            if hovering {
+                NSCursor.resizeLeftRight.push()
+            } else if !isResizingSplit {
+                NSCursor.pop()
+            }
+        }
+        .onTapGesture(count: 2) {
+            model.resetSplitRatio()
+        }
+        .gesture(
+            DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { value in
+                    if dragStartRatio == nil {
+                        dragStartRatio = model.activeWorkspace.splitRatio
+                        isResizingSplit = true
+                    }
+                    let startRatio = dragStartRatio ?? 0.5
+                    let deltaRatio = Double(value.translation.width / max(1, usableWidth))
+                    model.setSplitRatio(startRatio + deltaRatio, persist: false)
+                }
+                .onEnded { _ in
+                    model.setSplitRatio(model.activeWorkspace.splitRatio, persist: true)
+                    dragStartRatio = nil
+                    isResizingSplit = false
+                    if !isHoveringSplitDivider {
+                        NSCursor.pop()
+                    }
+                }
+        )
+        .help("Drag to resize split panes (double-click to reset)")
     }
 
     private func paneView(for site: SiteTab, showFocusOutline: Bool) -> some View {
         let isFocused = model.activeSite?.id == site.id
         return WebViewContainer(webView: model.webViewPool.webView(for: site))
-            .id(site.id)
             .overlay {
                 if showFocusOutline && isFocused {
                     Rectangle()
@@ -147,27 +269,59 @@ struct ViewportView: View {
 private struct WebViewContainer: NSViewRepresentable {
     let webView: WKWebView
 
-    func makeNSView(context: Context) -> NSView {
-        let container = NSView(frame: .zero)
-        attach(webView, to: container)
+    func makeNSView(context: Context) -> WebViewHostView {
+        let container = WebViewHostView(frame: .zero)
+        container.host(webView)
         return container
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {
-        if webView.superview !== nsView {
-            attach(webView, to: nsView)
+    func updateNSView(_ nsView: WebViewHostView, context: Context) {
+        nsView.host(webView)
+    }
+
+    static func dismantleNSView(_ nsView: WebViewHostView, coordinator: ()) {
+        nsView.releaseHostedWebViewIfOwned()
+    }
+}
+
+private final class WebViewHostView: NSView {
+    private weak var hostedWebView: WKWebView?
+
+    func host(_ webView: WKWebView) {
+        hostedWebView = webView
+        ensureAttached()
+    }
+
+    func releaseHostedWebViewIfOwned() {
+        if let webView = hostedWebView, webView.superview === self {
+            webView.removeFromSuperview()
+        }
+        hostedWebView = nil
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil {
+            ensureAttached()
         }
     }
 
-    private func attach(_ webView: WKWebView, to container: NSView) {
-        webView.removeFromSuperview()
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(webView)
-        NSLayoutConstraint.activate([
-            webView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            webView.topAnchor.constraint(equalTo: container.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: container.bottomAnchor)
-        ])
+    override func layout() {
+        super.layout()
+        ensureAttached()
+        hostedWebView?.frame = bounds
+    }
+
+    private func ensureAttached() {
+        guard let webView = hostedWebView else { return }
+        if webView.superview !== self {
+            webView.removeFromSuperview()
+            webView.translatesAutoresizingMaskIntoConstraints = true
+            webView.autoresizingMask = [.width, .height]
+            webView.frame = bounds
+            addSubview(webView)
+        } else if webView.frame != bounds {
+            webView.frame = bounds
+        }
     }
 }

@@ -269,6 +269,31 @@ final class BrowserAppModel {
         saveState()
     }
 
+    func setSplitRatio(_ ratio: Double, persist: Bool = false) {
+        engine.setSplitRatio(ratio)
+        if persist {
+            saveState()
+        }
+    }
+
+    func resetSplitRatio() {
+        engine.resetSplitRatio()
+        saveState()
+    }
+
+    func toggleActiveSiteTextOnlyMode() {
+        guard let active = activeSite else { return }
+        let enabled = engine.toggleTextOnlyMode(siteID: active.id)
+        webViewPool.setTextOnlyMode(siteID: active.id, enabled: enabled)
+        saveState()
+    }
+
+    func setTextOnlyMode(siteID: UUID, enabled: Bool) {
+        engine.setTextOnlyMode(siteID: siteID, enabled: enabled)
+        webViewPool.setTextOnlyMode(siteID: siteID, enabled: enabled)
+        saveState()
+    }
+
     func pagePrevious() {
         engine.pagePrevious()
         saveState()

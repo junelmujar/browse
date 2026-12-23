@@ -129,10 +129,14 @@ struct SidebarView: View {
                                 }
                             }
                             .padding(.top, 2)
-                            .padding(.bottom, 8)
                         }
                     }
-                    .padding(.bottom, isActiveWorkspace ? 4 : 2)
+                    .padding(isActiveWorkspace ? 6 : 0)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(isActiveWorkspace ? Color(palette.activeCategoryBackground) : .clear)
+                    )
+                    .padding(.bottom, isActiveWorkspace ? 6 : 2)
                 }
 
                 Button {
@@ -153,6 +157,7 @@ struct SidebarView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 4)
+                .help("Create a new workspace")
             }
             .padding(.horizontal, 8)
         }
@@ -161,41 +166,46 @@ struct SidebarView: View {
     private func expandedWorkspaceHeader(workspace: Workspace, isActive: Bool) -> some View {
         HStack(spacing: 8) {
             Image(systemName: workspace.icon.symbolName)
-                .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
-                .frame(width: 16)
+                .font(.system(size: 12.5, weight: isActive ? .semibold : .medium))
+                .foregroundStyle(isActive ? Color(palette.focusOutline) : Color(palette.secondaryText))
+                .frame(width: 16, height: 16)
             Text(workspace.name)
                 .font(.system(size: 13, weight: .semibold))
                 .lineLimit(1)
-            Spacer()
-            if isActive {
-                Button {
-                    model.workspacePendingDelete = nil
-                    model.workspaceEditorMode = .edit(workspace)
-                } label: {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Color(palette.secondaryText))
-                        .padding(4)
-                        .contentShape(Rectangle())
+            Spacer(minLength: 4)
+            ZStack(alignment: .trailing) {
+                if isActive {
+                    Button {
+                        model.workspacePendingDelete = nil
+                        model.workspaceEditorMode = .edit(workspace)
+                    } label: {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Color(palette.secondaryText))
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Edit workspace")
+                } else if !workspace.sites.isEmpty {
+                    Text("\(workspace.sites.count)")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(Color(palette.mutedText))
+                        .padding(.trailing, 4)
                 }
-                .buttonStyle(.plain)
-                .help("Edit workspace")
-            } else if !workspace.sites.isEmpty {
-                Text("\(workspace.sites.count)")
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(Color(palette.mutedText))
-                    .padding(.trailing, 2)
             }
+            .frame(width: 22, height: 22)
         }
         .foregroundStyle(isActive ? Color(palette.primaryText) : Color(palette.secondaryText))
         .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .frame(height: 30)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(hoveredWorkspaceID == workspace.id && !isActive ? Color(palette.surfaceHighlight) : .clear)
         )
         .opacity(model.draggingWorkspaceID == workspace.id ? 0.45 : 1.0)
         .contentShape(Rectangle())
+        .help("\(workspace.name) — \(workspace.sites.count) \(workspace.sites.count == 1 ? "site" : "sites")")
         .onHover { isHovering in
             hoveredWorkspaceID = isHovering ? workspace.id : (hoveredWorkspaceID == workspace.id ? nil : hoveredWorkspaceID)
         }
@@ -218,8 +228,9 @@ struct SidebarView: View {
         let isFocused = model.activeSite?.id == site.id
         let isVisible = model.visibleSites.contains(where: { $0.id == site.id })
         let isHovered = hoveredSiteID == site.id
+        let showClose = isFocused || isHovered
 
-        return HStack(spacing: 9) {
+        return HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(Color(hex: site.badgeColorHex))
                 .frame(width: 9, height: 9)
@@ -231,22 +242,30 @@ struct SidebarView: View {
 
             Spacer(minLength: 4)
 
-            if isFocused || isHovered {
-                Button {
-                    model.closeSite(id: site.id)
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(Color(palette.secondaryText))
-                        .padding(3)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Close site")
+            if site.isTextOnlyMode {
+                Image(systemName: "newspaper.fill")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Color(palette.focusOutline))
+                    .frame(width: 14, height: 14)
+                    .help("Text-only newspaper mode active")
             }
+
+            Button {
+                model.closeSite(id: site.id)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(Color(palette.secondaryText))
+                    .frame(width: 18, height: 18)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .opacity(showClose ? 1 : 0)
+            .allowsHitTesting(showClose)
+            .help("Close site")
         }
         .padding(.horizontal, 9)
-        .padding(.vertical, 6)
+        .frame(height: 28)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(
@@ -257,6 +276,7 @@ struct SidebarView: View {
         )
         .opacity(model.draggingSiteID == site.id ? 0.45 : 1.0)
         .contentShape(Rectangle())
+        .help("\(site.title) (\(site.displayHost))")
         .onHover { hovering in
             hoveredSiteID = hovering ? site.id : (hoveredSiteID == site.id ? nil : hoveredSiteID)
         }
@@ -269,7 +289,7 @@ struct SidebarView: View {
 
     private var collapsedWorkspaceList: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 ForEach(model.state.workspaces) { workspace in
                     let isActive = workspace.id == model.activeWorkspace.id
 
@@ -278,12 +298,12 @@ struct SidebarView: View {
                             model.selectWorkspace(id: workspace.id)
                         } label: {
                             Image(systemName: workspace.icon.symbolName)
-                                .font(.system(size: 13, weight: isActive ? .semibold : .regular))
-                                .foregroundStyle(isActive ? Color(palette.primaryText) : Color(palette.secondaryText))
+                                .font(.system(size: 13.5, weight: isActive ? .semibold : .regular))
+                                .foregroundStyle(isActive ? Color(palette.focusOutline) : Color(palette.secondaryText))
                                 .frame(width: 30, height: 24)
                         }
                         .buttonStyle(.plain)
-                        .help(workspace.name)
+                        .help("\(workspace.name) — \(workspace.sites.count) \(workspace.sites.count == 1 ? "site" : "sites")")
 
                         if isActive && !workspace.sites.isEmpty {
                             VStack(spacing: 5) {
@@ -313,11 +333,17 @@ struct SidebarView: View {
                                             )
                                     }
                                     .buttonStyle(.plain)
-                                    .help(site.title)
+                                    .help("\(site.title) (\(site.displayHost))")
                                 }
                             }
                         }
                     }
+                    .padding(.vertical, isActive ? 6 : 2)
+                    .padding(.horizontal, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(isActive ? Color(palette.activeCategoryBackground) : .clear)
+                    )
                 }
 
                 Button {
@@ -329,7 +355,7 @@ struct SidebarView: View {
                         .frame(width: 30, height: 28)
                 }
                 .buttonStyle(.plain)
-                .help("New workspace")
+                .help("Create a new workspace")
             }
         }
     }
@@ -365,7 +391,7 @@ struct SidebarView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(isCollapsed ? "Expand sidebar" : "Collapse sidebar")
+        .help(isCollapsed ? "Expand sidebar (⌘\\)" : "Collapse sidebar (⌘\\)")
     }
 
     private var settingsButton: some View {
@@ -377,7 +403,7 @@ struct SidebarView: View {
         } label: {
             Image(systemName: "slider.horizontal.3")
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(model.isSettingsPresented ? Color(palette.primaryText) : Color(palette.secondaryText))
+                .foregroundStyle(model.isSettingsPresented ? Color(palette.focusOutline) : Color(palette.secondaryText))
                 .frame(width: 26, height: 26)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -386,7 +412,7 @@ struct SidebarView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Settings")
+        .help("Settings (⌘,)")
     }
 
     private var insertionLine: some View {

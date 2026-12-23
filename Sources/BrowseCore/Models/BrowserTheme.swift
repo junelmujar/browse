@@ -91,14 +91,15 @@ public enum BrowserTheme: String, Codable, CaseIterable, Sendable, Equatable {
         case .deep:
             let sidebar = tint.mixed(with: black, amount: 0.68)
             let canvas = tint.mixed(with: black, amount: 0.54)
-            let statusBar = tint.mixed(with: black, amount: 0.66)
+            let statusBar = tint.mixed(with: black, amount: 0.82)
             return ThemePalette(
                 sidebarBackground: sidebar,
                 canvasBackground: canvas,
                 statusBarBackground: statusBar,
+                activeCategoryBackground: black.withAlpha(0.32),
                 surfaceHighlight: white.withAlpha(0.11),
                 surfaceActive: white.withAlpha(0.16),
-                addressPillBackground: black.withAlpha(0.32),
+                addressPillBackground: black.withAlpha(0.45),
                 primaryText: RGBColor(r: 0.94, g: 0.96, b: 0.96),
                 secondaryText: RGBColor(r: 0.72, g: 0.79, b: 0.80),
                 mutedText: RGBColor(r: 0.56, g: 0.65, b: 0.67),
@@ -112,14 +113,15 @@ public enum BrowserTheme: String, Codable, CaseIterable, Sendable, Equatable {
         case .vivid:
             let sidebar = tint.mixed(with: black, amount: 0.25)
             let canvas = tint.mixed(with: black, amount: 0.14)
-            let statusBar = tint.mixed(with: black, amount: 0.22)
+            let statusBar = tint.mixed(with: black, amount: 0.45)
             return ThemePalette(
                 sidebarBackground: sidebar,
                 canvasBackground: canvas,
                 statusBarBackground: statusBar,
+                activeCategoryBackground: black.withAlpha(0.28),
                 surfaceHighlight: white.withAlpha(0.14),
                 surfaceActive: white.withAlpha(0.22),
-                addressPillBackground: black.withAlpha(0.24),
+                addressPillBackground: black.withAlpha(0.38),
                 primaryText: RGBColor(r: 0.97, g: 0.98, b: 0.98),
                 secondaryText: RGBColor(r: 0.80, g: 0.88, b: 0.89),
                 mutedText: RGBColor(r: 0.66, g: 0.77, b: 0.79),
@@ -133,14 +135,15 @@ public enum BrowserTheme: String, Codable, CaseIterable, Sendable, Equatable {
         case .daylight:
             let sidebar = tint.mixed(with: white, amount: 0.82)
             let canvas = tint.mixed(with: white, amount: 0.88)
-            let statusBar = tint.mixed(with: white, amount: 0.80)
+            let statusBar = tint.mixed(with: white, amount: 0.68)
             return ThemePalette(
                 sidebarBackground: sidebar,
                 canvasBackground: canvas,
                 statusBarBackground: statusBar,
+                activeCategoryBackground: black.withAlpha(0.08),
                 surfaceHighlight: black.withAlpha(0.07),
                 surfaceActive: black.withAlpha(0.12),
-                addressPillBackground: black.withAlpha(0.08),
+                addressPillBackground: black.withAlpha(0.12),
                 primaryText: RGBColor(r: 0.11, g: 0.15, b: 0.16),
                 secondaryText: RGBColor(r: 0.28, g: 0.34, b: 0.36),
                 mutedText: RGBColor(r: 0.42, g: 0.49, b: 0.51),
@@ -155,10 +158,11 @@ public enum BrowserTheme: String, Codable, CaseIterable, Sendable, Equatable {
             return ThemePalette(
                 sidebarBackground: RGBColor(hex: "#1E1F22"),
                 canvasBackground: RGBColor(hex: "#26272B"),
-                statusBarBackground: RGBColor(hex: "#1C1D20"),
+                statusBarBackground: RGBColor(hex: "#111214"),
+                activeCategoryBackground: black.withAlpha(0.36),
                 surfaceHighlight: white.withAlpha(0.09),
                 surfaceActive: white.withAlpha(0.15),
-                addressPillBackground: black.withAlpha(0.30),
+                addressPillBackground: black.withAlpha(0.48),
                 primaryText: RGBColor(r: 0.94, g: 0.94, b: 0.95),
                 secondaryText: RGBColor(r: 0.72, g: 0.73, b: 0.76),
                 mutedText: RGBColor(r: 0.55, g: 0.56, b: 0.59),
@@ -173,10 +177,11 @@ public enum BrowserTheme: String, Codable, CaseIterable, Sendable, Equatable {
             return ThemePalette(
                 sidebarBackground: RGBColor(hex: "#F2F3F5"),
                 canvasBackground: RGBColor(hex: "#F8F9FA"),
-                statusBarBackground: RGBColor(hex: "#ECEEF0"),
+                statusBarBackground: RGBColor(hex: "#DCE0E5"),
+                activeCategoryBackground: black.withAlpha(0.07),
                 surfaceHighlight: black.withAlpha(0.06),
                 surfaceActive: black.withAlpha(0.11),
-                addressPillBackground: black.withAlpha(0.07),
+                addressPillBackground: black.withAlpha(0.11),
                 primaryText: RGBColor(r: 0.11, g: 0.12, b: 0.14),
                 secondaryText: RGBColor(r: 0.32, g: 0.34, b: 0.37),
                 mutedText: RGBColor(r: 0.48, g: 0.50, b: 0.54),
@@ -192,9 +197,10 @@ public enum BrowserTheme: String, Codable, CaseIterable, Sendable, Equatable {
                 sidebarBackground: RGBColor(hex: "#000000"),
                 canvasBackground: RGBColor(hex: "#0A0A0A"),
                 statusBarBackground: RGBColor(hex: "#000000"),
+                activeCategoryBackground: white.withAlpha(0.09),
                 surfaceHighlight: white.withAlpha(0.10),
                 surfaceActive: white.withAlpha(0.18),
-                addressPillBackground: white.withAlpha(0.10),
+                addressPillBackground: white.withAlpha(0.08),
                 primaryText: RGBColor(r: 0.96, g: 0.96, b: 0.96),
                 secondaryText: RGBColor(r: 0.72, g: 0.72, b: 0.72),
                 mutedText: RGBColor(r: 0.52, g: 0.52, b: 0.52),
@@ -212,6 +218,7 @@ public struct ThemePalette: Equatable, Sendable {
     public let sidebarBackground: RGBColor
     public let canvasBackground: RGBColor
     public let statusBarBackground: RGBColor
+    public let activeCategoryBackground: RGBColor
     public let surfaceHighlight: RGBColor
     public let surfaceActive: RGBColor
     public let addressPillBackground: RGBColor

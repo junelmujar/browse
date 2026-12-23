@@ -86,6 +86,7 @@ public struct SiteTab: Identifiable, Codable, Equatable, Hashable, Sendable {
     public var urlString: String
     public var badgeColorHex: String
     public var faviconURLString: String?
+    public var isTextOnlyMode: Bool
     public var lastVisitedAt: Date
 
     public init(
@@ -94,6 +95,7 @@ public struct SiteTab: Identifiable, Codable, Equatable, Hashable, Sendable {
         urlString: String,
         badgeColorHex: String? = nil,
         faviconURLString: String? = nil,
+        isTextOnlyMode: Bool = false,
         lastVisitedAt: Date = Date()
     ) {
         self.id = id
@@ -101,7 +103,23 @@ public struct SiteTab: Identifiable, Codable, Equatable, Hashable, Sendable {
         self.urlString = urlString
         self.badgeColorHex = badgeColorHex ?? SiteTab.deterministicBadgeHex(for: urlString)
         self.faviconURLString = faviconURLString
+        self.isTextOnlyMode = isTextOnlyMode
         self.lastVisitedAt = lastVisitedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, urlString, badgeColorHex, faviconURLString, isTextOnlyMode, lastVisitedAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(UUID.self, forKey: .id)
+        self.title = try c.decode(String.self, forKey: .title)
+        self.urlString = try c.decode(String.self, forKey: .urlString)
+        self.badgeColorHex = try c.decode(String.self, forKey: .badgeColorHex)
+        self.faviconURLString = try c.decodeIfPresent(String.self, forKey: .faviconURLString)
+        self.isTextOnlyMode = try c.decodeIfPresent(Bool.self, forKey: .isTextOnlyMode) ?? false
+        self.lastVisitedAt = try c.decodeIfPresent(Date.self, forKey: .lastVisitedAt) ?? Date()
     }
 
     public var displayHost: String {
@@ -142,6 +160,9 @@ public struct SiteTab: Identifiable, Codable, Equatable, Hashable, Sendable {
 }
 
 public struct Workspace: Identifiable, Codable, Equatable, Hashable, Sendable {
+    public static let minSplitRatio: Double = 0.2
+    public static let maxSplitRatio: Double = 0.8
+
     public var id: UUID
     public var name: String
     public var icon: WorkspaceIcon
@@ -150,6 +171,7 @@ public struct Workspace: Identifiable, Codable, Equatable, Hashable, Sendable {
     public var layoutMode: LayoutMode
     public var activeSiteID: UUID?
     public var viewportOffset: Int
+    public var splitRatio: Double
 
     public init(
         id: UUID = UUID(),
@@ -159,7 +181,8 @@ public struct Workspace: Identifiable, Codable, Equatable, Hashable, Sendable {
         sites: [SiteTab] = [],
         layoutMode: LayoutMode = .focus,
         activeSiteID: UUID? = nil,
-        viewportOffset: Int = 0
+        viewportOffset: Int = 0,
+        splitRatio: Double = 0.5
     ) {
         self.id = id
         self.name = name
@@ -169,6 +192,25 @@ public struct Workspace: Identifiable, Codable, Equatable, Hashable, Sendable {
         self.layoutMode = layoutMode
         self.activeSiteID = activeSiteID ?? sites.first?.id
         self.viewportOffset = max(0, viewportOffset)
+        self.splitRatio = min(max(splitRatio, Workspace.minSplitRatio), Workspace.maxSplitRatio)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, icon, tintHex, sites, layoutMode, activeSiteID, viewportOffset, splitRatio
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(UUID.self, forKey: .id)
+        self.name = try c.decode(String.self, forKey: .name)
+        self.icon = try c.decode(WorkspaceIcon.self, forKey: .icon)
+        self.tintHex = try c.decode(String.self, forKey: .tintHex)
+        self.sites = try c.decode([SiteTab].self, forKey: .sites)
+        self.layoutMode = try c.decode(LayoutMode.self, forKey: .layoutMode)
+        self.activeSiteID = try c.decodeIfPresent(UUID.self, forKey: .activeSiteID)
+        self.viewportOffset = max(0, try c.decodeIfPresent(Int.self, forKey: .viewportOffset) ?? 0)
+        let decodedRatio = try c.decodeIfPresent(Double.self, forKey: .splitRatio) ?? 0.5
+        self.splitRatio = min(max(decodedRatio, Workspace.minSplitRatio), Workspace.maxSplitRatio)
     }
 }
 
