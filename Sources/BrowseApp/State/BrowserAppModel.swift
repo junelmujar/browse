@@ -44,6 +44,9 @@ final class BrowserAppModel {
     var draggingWorkspaceID: UUID?
     var dropTargetWorkspaceIndex: Int?
 
+    // Per-site WebKit back/forward navigation state
+    private(set) var siteHistoryState: [UUID: (canGoBack: Bool, canGoForward: Bool)] = [:]
+
     init(persistence: StatePersistence = StatePersistence()) {
         self.persistence = persistence
         let loaded = persistence.load()
@@ -64,6 +67,9 @@ final class BrowserAppModel {
             guard let self else { return }
             self.engine.updateSite(id: siteID, title: title, urlString: urlString)
             self.saveState()
+        }
+        webViewPool.onHistoryStateChanged = { [weak self] siteID, canGoBack, canGoForward in
+            self?.siteHistoryState[siteID] = (canGoBack, canGoForward)
         }
         webViewPool.onOpenNewTabRequested = { [weak self] url in
             guard let self else { return }
@@ -186,6 +192,22 @@ final class BrowserAppModel {
         webViewPool.reload(siteID: active.id)
     }
 
+    func canGoBack(siteID: UUID) -> Bool {
+        siteHistoryState[siteID]?.canGoBack ?? false
+    }
+
+    func canGoForward(siteID: UUID) -> Bool {
+        siteHistoryState[siteID]?.canGoForward ?? false
+    }
+
+    func goBack(siteID: UUID) {
+        webViewPool.goBack(siteID: siteID)
+    }
+
+    func goForward(siteID: UUID) {
+        webViewPool.goForward(siteID: siteID)
+    }
+
     func goBackActiveSite() {
         guard let active = activeSite else { return }
         webViewPool.goBack(siteID: active.id)
@@ -197,6 +219,7 @@ final class BrowserAppModel {
     }
 
     func closeSite(id: UUID) {
+        siteHistoryState.removeValue(forKey: id)
         webViewPool.remove(siteID: id)
         engine.closeSite(id: id)
         saveState()

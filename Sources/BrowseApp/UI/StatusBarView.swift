@@ -31,8 +31,10 @@ struct StatusBarView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            // Center: + button, address pill, layout mode segmented controls
+            // Center: Back/Forward, + button, address pill, layout mode segmented controls
             HStack(spacing: 8) {
+                historyNavButtons
+
                 Button {
                     model.isEditAddressPresented = false
                     model.isOpenSitePresented.toggle()
@@ -140,6 +142,40 @@ struct StatusBarView: View {
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(Color(palette.addressPillBackground))
         )
+    }
+
+    private var historyNavButtons: some View {
+        let activeID = model.activeSite?.id
+        let canBack = activeID.map { model.canGoBack(siteID: $0) } ?? false
+        let canForward = activeID.map { model.canGoForward(siteID: $0) } ?? false
+
+        return HStack(spacing: 2) {
+            Button {
+                model.goBackActiveSite()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(canBack ? Color(palette.primaryText) : Color(palette.mutedText).opacity(0.45))
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!canBack)
+            .help("Back (⌘[)")
+
+            Button {
+                model.goForwardActiveSite()
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(canForward ? Color(palette.primaryText) : Color(palette.mutedText).opacity(0.45))
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!canForward)
+            .help("Forward (⌘])")
+        }
     }
 
     private var layoutModeControls: some View {

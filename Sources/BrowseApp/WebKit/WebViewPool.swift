@@ -12,6 +12,7 @@ final class WebViewPool {
     private let extensionManager: ExtensionRuntimeManager
 
     var onNavigationMetadataChanged: ((UUID, String?, String?) -> Void)?
+    var onHistoryStateChanged: ((UUID, Bool, Bool) -> Void)?
     var onOpenNewTabRequested: ((URL) -> Void)?
     var onFocusRequested: ((UUID) -> Void)?
 
@@ -56,6 +57,9 @@ final class WebViewPool {
             siteID: site.id,
             onMetadataChanged: { [weak self] id, title, urlString in
                 self?.onNavigationMetadataChanged?(id, title, urlString)
+            },
+            onHistoryChanged: { [weak self] id, canBack, canForward in
+                self?.onHistoryStateChanged?(id, canBack, canForward)
             },
             onDidFinishLoad: { [weak self] id, wv in
                 guard let self else { return }
@@ -167,27 +171,32 @@ private final class FocusNotifyingWebView: WKWebView {
 private final class SiteWebViewCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
     let siteID: UUID
     let onMetadataChanged: (UUID, String?, String?) -> Void
+    let onHistoryChanged: (UUID, Bool, Bool) -> Void
     let onDidFinishLoad: (UUID, WKWebView) -> Void
     let onOpenNewTab: (URL) -> Void
 
     init(
         siteID: UUID,
         onMetadataChanged: @escaping (UUID, String?, String?) -> Void,
+        onHistoryChanged: @escaping (UUID, Bool, Bool) -> Void,
         onDidFinishLoad: @escaping (UUID, WKWebView) -> Void,
         onOpenNewTab: @escaping (URL) -> Void
     ) {
         self.siteID = siteID
         self.onMetadataChanged = onMetadataChanged
+        self.onHistoryChanged = onHistoryChanged
         self.onDidFinishLoad = onDidFinishLoad
         self.onOpenNewTab = onOpenNewTab
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         onMetadataChanged(siteID, webView.title, webView.url?.absoluteString)
+        onHistoryChanged(siteID, webView.canGoBack, webView.canGoForward)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         onMetadataChanged(siteID, webView.title, webView.url?.absoluteString)
+        onHistoryChanged(siteID, webView.canGoBack, webView.canGoForward)
         onDidFinishLoad(siteID, webView)
     }
 
