@@ -314,6 +314,9 @@ final class BrowserAppModel {
     func setLayoutMode(_ mode: LayoutMode) {
         engine.setLayoutMode(mode)
         isSettingsPresented = false
+        if mode == .split || mode == .grid {
+            webViewPool.scrollToTop(siteIDs: activeWorkspace.sites.map(\.id))
+        }
         saveState()
     }
 

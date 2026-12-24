@@ -264,11 +264,78 @@ public enum NewspaperModeScript {
                 return list;
             }
 
+            function firstSrcFromSrcset(srcset) {
+                if (!srcset) return '';
+                const first = srcset.split(',')[0] || '';
+                return first.trim().split(/\\s+/)[0] || '';
+            }
+
+            function resolveImageSrc(img) {
+                if (!img) return '';
+                const candidates = [
+                    img.getAttribute('data-src'),
+                    img.getAttribute('data-lazy-src'),
+                    img.getAttribute('data-original'),
+                    img.getAttribute('data-actualsrc'),
+                    img.getAttribute('src'),
+                    firstSrcFromSrcset(img.getAttribute('data-srcset')),
+                    firstSrcFromSrcset(img.getAttribute('srcset'))
+                ];
+                const picture = img.closest('picture');
+                if (picture) {
+                    const sourceEl = picture.querySelector('source[srcset]');
+                    if (sourceEl) candidates.push(firstSrcFromSrcset(sourceEl.getAttribute('srcset')));
+                }
+                for (const raw of candidates) {
+                    const val = (raw || '').trim();
+                    if (!val) continue;
+                    if (val.startsWith('javascript:') || val.startsWith('data:image/svg+xml') || val.startsWith('data:image/gif;base64,R0lGOD')) continue;
+                    try {
+                        return new URL(val, window.location.href).href;
+                    } catch (_) {
+                        continue;
+                    }
+                }
+                return '';
+            }
+
+            function buildImageFigure(imgEl, captionText, seenImgSrc) {
+                if (!imgEl) return null;
+                if (imgEl.getAttribute('aria-hidden') === 'true' || imgEl.getAttribute('role') === 'presentation') return null;
+                const attrW = parseInt(imgEl.getAttribute('width') || '0', 10);
+                const attrH = parseInt(imgEl.getAttribute('height') || '0', 10);
+                if ((attrW > 0 && attrW < 48) || (attrH > 0 && attrH < 48)) return null;
+
+                const src = resolveImageSrc(imgEl);
+                if (!src || seenImgSrc.has(src)) return null;
+                seenImgSrc.add(src);
+
+                const fig = document.createElement('figure');
+                fig.className = 'bn-figure';
+
+                const img = document.createElement('img');
+                img.className = 'bn-img';
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.src = src;
+                const alt = (imgEl.getAttribute('alt') || '').trim();
+                if (alt) img.alt = alt;
+                fig.appendChild(img);
+
+                if (captionText) {
+                    const cap = document.createElement('figcaption');
+                    cap.className = 'bn-figcaption';
+                    cap.textContent = captionText;
+                    fig.appendChild(cap);
+                }
+                return fig;
+            }
+
             function sanitizeClone(source) {
                 const clone = source.cloneNode(true);
                 const stripSelectors = [
                     'script', 'style', 'noscript', 'template', 'iframe', 'frame', 'frameset',
-                    'img', 'picture', 'source', 'figure', 'figcaption', 'svg', 'canvas', 'video', 'audio', 'object', 'embed',
+                    'svg', 'canvas', 'video', 'audio', 'object', 'embed',
                     'nav', 'header', 'footer', 'aside', 'form', 'button', 'input', 'select', 'textarea',
                     '[role="navigation"]', '[role="banner"]', '[role="contentinfo"]', '[role="complementary"]',
                     '.ad', '.ads', '.advertisement', '.sidebar', '.cookie-banner', '.newsletter'
@@ -279,17 +346,34 @@ public enum NewspaperModeScript {
 
                 const allowed = new Set(['H1','H2','H3','H4','P','BLOCKQUOTE','UL','OL','LI','PRE','CODE','A','STRONG','B','EM','I','HR','BR']);
                 const fragment = document.createDocumentFragment();
-                const blocks = clone.querySelectorAll('h1, h2, h3, h4, p, blockquote, ul, ol, pre');
+                const blocks = clone.querySelectorAll('h1, h2, h3, h4, p, blockquote, ul, ol, pre, figure, img');
 
                 if (blocks.length > 0) {
                     const seenText = new Set();
+                    const seenImgSrc = new Set();
                     blocks.forEach(block => {
+                        const tag = block.tagName.toUpperCase();
+                        if (tag === 'FIGURE') {
+                            const img = block.querySelector('img');
+                            const capEl = block.querySelector('figcaption');
+                            const capText = capEl ? (capEl.innerText || capEl.textContent || '').replace(/\\s+/g, ' ').trim() : '';
+                            const fig = buildImageFigure(img, capText, seenImgSrc);
+                            if (fig) fragment.appendChild(fig);
+                            return;
+                        }
+                        if (tag === 'IMG') {
+                            if (block.closest('figure')) return;
+                            const fig = buildImageFigure(block, '', seenImgSrc);
+                            if (fig) fragment.appendChild(fig);
+                            return;
+                        }
+                        if (block.closest('figcaption')) return;
+
                         const text = (block.innerText || '').replace(/\\s+/g, ' ').trim();
                         if (!text || text.length < 2) return;
                         if (seenText.has(text)) return;
                         seenText.add(text);
 
-                        const tag = block.tagName.toUpperCase();
                         const out = document.createElement(tag === 'H1' ? 'h2' : tag.toLowerCase());
                         if (tag === 'UL' || tag === 'OL') {
                             block.querySelectorAll('li').forEach(li => {
@@ -370,6 +454,10 @@ public enum NewspaperModeScript {
                 #${OVERLAY_ID} .bn-sheet {
                     max-width: 960px !important;
                     margin: 0 auto !important;
+                    transition: max-width 0.15s ease !important;
+                }
+                #${OVERLAY_ID}.bn-single-col .bn-sheet {
+                    max-width: 720px !important;
                 }
                 #${OVERLAY_ID} .bn-masthead {
                     border-top: 4px double #1A1815 !important;
@@ -378,7 +466,7 @@ public enum NewspaperModeScript {
                     margin-bottom: 24px !important;
                     display: flex !important;
                     justify-content: space-between !important;
-                    align-items: baseline !important;
+                    align-items: center !important;
                     gap: 16px !important;
                     font-size: 11.5px !important;
                     letter-spacing: 0.12em !important;
@@ -397,6 +485,97 @@ public enum NewspaperModeScript {
                 #${OVERLAY_ID} a.bn-masthead-name:hover {
                     text-decoration: underline !important;
                     text-underline-offset: 3px !important;
+                }
+                #${OVERLAY_ID} .bn-masthead-right {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    gap: 14px !important;
+                }
+                #${OVERLAY_ID} .bn-col-toggle {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    border: 1px solid rgba(26,24,21,0.35) !important;
+                    border-radius: 4px !important;
+                    overflow: hidden !important;
+                    flex-shrink: 0 !important;
+                }
+                @media (max-width: 739px) {
+                    #${OVERLAY_ID} .bn-col-toggle {
+                        display: none !important;
+                    }
+                }
+                #${OVERLAY_ID} .bn-col-btn {
+                    appearance: none !important;
+                    border: none !important;
+                    margin: 0 !important;
+                    padding: 3px 8px !important;
+                    background: transparent !important;
+                    color: #4A453E !important;
+                    font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+                    font-size: 10px !important;
+                    font-weight: 600 !important;
+                    letter-spacing: 0.06em !important;
+                    text-transform: uppercase !important;
+                    line-height: 1.2 !important;
+                    cursor: pointer !important;
+                }
+                #${OVERLAY_ID} .bn-col-btn:hover {
+                    background: rgba(26,24,21,0.08) !important;
+                    color: #1A1815 !important;
+                }
+                #${OVERLAY_ID} .bn-col-btn.bn-active {
+                    background: #1A1815 !important;
+                    color: #F5F1E8 !important;
+                }
+                #${OVERLAY_ID} .bn-img-toggle {
+                    appearance: none !important;
+                    border: 1px solid rgba(26,24,21,0.35) !important;
+                    border-radius: 4px !important;
+                    margin: 0 !important;
+                    padding: 3px 8px !important;
+                    background: transparent !important;
+                    color: #4A453E !important;
+                    font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+                    font-size: 10px !important;
+                    font-weight: 600 !important;
+                    letter-spacing: 0.06em !important;
+                    text-transform: uppercase !important;
+                    line-height: 1.2 !important;
+                    cursor: pointer !important;
+                    flex-shrink: 0 !important;
+                }
+                #${OVERLAY_ID} .bn-img-toggle:hover {
+                    background: rgba(26,24,21,0.08) !important;
+                    color: #1A1815 !important;
+                }
+                #${OVERLAY_ID} .bn-img-toggle.bn-active {
+                    background: #1A1815 !important;
+                    border-color: #1A1815 !important;
+                    color: #F5F1E8 !important;
+                }
+                #${OVERLAY_ID}:not(.bn-show-images) .bn-figure {
+                    display: none !important;
+                }
+                #${OVERLAY_ID} .bn-columns .bn-figure {
+                    margin: 16px 0 !important;
+                    padding: 0 !important;
+                    break-inside: avoid !important;
+                }
+                #${OVERLAY_ID} .bn-columns .bn-img {
+                    display: block !important;
+                    max-width: 100% !important;
+                    width: 100% !important;
+                    height: auto !important;
+                    border: 1px solid rgba(26,24,21,0.18) !important;
+                    background: rgba(26,24,21,0.04) !important;
+                }
+                #${OVERLAY_ID} .bn-columns .bn-figcaption {
+                    margin-top: 6px !important;
+                    font-size: 12.5px !important;
+                    font-style: italic !important;
+                    line-height: 1.4 !important;
+                    color: #5C564D !important;
+                    text-align: left !important;
                 }
                 #${OVERLAY_ID} .bn-headline {
                     font-size: clamp(28px, 4vw, 44px) !important;
@@ -498,6 +677,11 @@ public enum NewspaperModeScript {
                         column-gap: 40px !important;
                         column-rule: 1px solid rgba(26,24,21,0.18) !important;
                     }
+                    #${OVERLAY_ID}.bn-single-col .bn-columns,
+                    #${OVERLAY_ID}.bn-single-col .bn-link-index {
+                        column-count: 1 !important;
+                        column-rule: none !important;
+                    }
                 }
                 #${OVERLAY_ID} .bn-index-item {
                     display: flex !important;
@@ -560,6 +744,19 @@ public enum NewspaperModeScript {
             const host = (window.location.hostname || 'Web Edition').replace(/^www\\./, '');
             const today = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
+            const COL_KEY = 'browse-newspaper-columns';
+            let savedCols = '2';
+            try {
+                const stored = window.localStorage.getItem(COL_KEY);
+                if (stored === '1' || stored === '2') savedCols = stored;
+            } catch (_) {}
+
+            const IMG_KEY = 'browse-newspaper-images';
+            let savedImages = false;
+            try {
+                savedImages = window.localStorage.getItem(IMG_KEY) === '1';
+            } catch (_) {}
+
             const masthead = document.createElement('div');
             masthead.className = 'bn-masthead';
             const hasOrigin = window.location.origin && window.location.origin !== 'null';
@@ -570,10 +767,70 @@ public enum NewspaperModeScript {
                 mastName.href = window.location.origin + '/';
                 mastName.title = 'Go to ' + host + ' home page';
             }
+
+            const mastRight = document.createElement('div');
+            mastRight.className = 'bn-masthead-right';
             const mastDate = document.createElement('span');
-            mastDate.textContent = (isLinkIndex ? 'Wire Index · ' : 'Text Edition · ') + today;
+            mastDate.textContent = (isLinkIndex ? 'Wire Index · ' : (savedImages ? 'Edition · ' : 'Text Edition · ')) + today;
+
+            const colToggle = document.createElement('div');
+            colToggle.className = 'bn-col-toggle';
+            colToggle.setAttribute('role', 'group');
+            colToggle.setAttribute('aria-label', 'Column layout');
+
+            const btn1 = document.createElement('button');
+            btn1.type = 'button';
+            btn1.className = 'bn-col-btn';
+            btn1.textContent = '1 Col';
+            btn1.title = 'Single-column layout';
+
+            const btn2 = document.createElement('button');
+            btn2.type = 'button';
+            btn2.className = 'bn-col-btn';
+            btn2.textContent = '2 Col';
+            btn2.title = 'Two-column layout';
+
+            function applyColumnMode(cols) {
+                const isSingle = cols === '1';
+                overlay.classList.toggle('bn-single-col', isSingle);
+                btn1.classList.toggle('bn-active', isSingle);
+                btn2.classList.toggle('bn-active', !isSingle);
+                btn1.setAttribute('aria-pressed', String(isSingle));
+                btn2.setAttribute('aria-pressed', String(!isSingle));
+                try { window.localStorage.setItem(COL_KEY, cols); } catch (_) {}
+            }
+            btn1.addEventListener('click', function() { applyColumnMode('1'); });
+            btn2.addEventListener('click', function() { applyColumnMode('2'); });
+            applyColumnMode(savedCols);
+
+            colToggle.appendChild(btn1);
+            colToggle.appendChild(btn2);
+            mastRight.appendChild(mastDate);
+
+            if (!isLinkIndex) {
+                const imgBtn = document.createElement('button');
+                imgBtn.type = 'button';
+                imgBtn.className = 'bn-img-toggle';
+                imgBtn.textContent = 'Images';
+                imgBtn.title = 'Show or hide article images';
+
+                function applyImagesMode(show) {
+                    savedImages = show;
+                    overlay.classList.toggle('bn-show-images', show);
+                    imgBtn.classList.toggle('bn-active', show);
+                    imgBtn.setAttribute('aria-pressed', String(show));
+                    mastDate.textContent = (show ? 'Edition · ' : 'Text Edition · ') + today;
+                    try { window.localStorage.setItem(IMG_KEY, show ? '1' : '0'); } catch (_) {}
+                }
+                imgBtn.addEventListener('click', function() { applyImagesMode(!savedImages); });
+                applyImagesMode(savedImages);
+                mastRight.appendChild(imgBtn);
+            }
+
+            mastRight.appendChild(colToggle);
+
             masthead.appendChild(mastName);
-            masthead.appendChild(mastDate);
+            masthead.appendChild(mastRight);
             sheet.appendChild(masthead);
 
             const h1Node = document.querySelector('article h1, main h1, h1');

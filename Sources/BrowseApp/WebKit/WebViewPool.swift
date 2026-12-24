@@ -163,6 +163,21 @@ final class WebViewPool {
         }
     }
 
+    func scrollToTop(siteIDs: [UUID]) {
+        let script = """
+        (function() {
+            window.scrollTo(0, 0);
+            if (document.documentElement) document.documentElement.scrollTop = 0;
+            if (document.body) document.body.scrollTop = 0;
+            const overlay = document.getElementById('\(NewspaperModeScript.overlayElementID)');
+            if (overlay) overlay.scrollTop = 0;
+        })();
+        """
+        for id in siteIDs {
+            views[id]?.evaluateJavaScript(script, completionHandler: nil)
+        }
+    }
+
     func goBack(siteID: UUID) {
         if let webView = views[siteID], webView.canGoBack {
             webView.goBack()

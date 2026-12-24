@@ -6,6 +6,7 @@ struct BrowserRootView: View {
     let onCloseWindow: () -> Void
     let onMinimizeWindow: () -> Void
     let onToggleFullscreen: () -> Void
+    let onFillScreen: () -> Void
 
     var body: some View {
         HStack(spacing: 0) {
@@ -13,7 +14,8 @@ struct BrowserRootView: View {
                 model: model,
                 onCloseWindow: onCloseWindow,
                 onMinimizeWindow: onMinimizeWindow,
-                onToggleFullscreen: onToggleFullscreen
+                onToggleFullscreen: onToggleFullscreen,
+                onFillScreen: onFillScreen
             )
 
             VStack(spacing: 0) {

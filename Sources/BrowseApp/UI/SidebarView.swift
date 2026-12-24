@@ -8,6 +8,7 @@ struct SidebarView: View {
     let onCloseWindow: () -> Void
     let onMinimizeWindow: () -> Void
     let onToggleFullscreen: () -> Void
+    let onFillScreen: () -> Void
 
     @State private var hoveredSiteID: UUID?
     @State private var hoveredWorkspaceID: UUID?
@@ -36,7 +37,13 @@ struct SidebarView: View {
         }
         .frame(width: isCollapsed ? 52 : 220)
         .frame(maxHeight: .infinity)
-        .background(Color(palette.sidebarBackground))
+        .background(
+            Color(palette.sidebarBackground)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) {
+                    onFillScreen()
+                }
+        )
         .overlay(alignment: .trailing) {
             Rectangle()
                 .fill(Color(palette.divider))
@@ -58,7 +65,7 @@ struct SidebarView: View {
                     action: onToggleFullscreen
                 )
             }
-            .background(WindowDragHandle())
+            .background(WindowDragHandle(onDoubleClick: onFillScreen))
         } else {
             HStack(spacing: 8) {
                 windowButton(symbol: "xmark", help: "Close window", action: onCloseWindow)
@@ -70,7 +77,7 @@ struct SidebarView: View {
                 )
                 Spacer()
             }
-            .background(WindowDragHandle())
+            .background(WindowDragHandle(onDoubleClick: onFillScreen))
         }
     }
 
@@ -162,6 +169,13 @@ struct SidebarView: View {
             }
             .padding(.horizontal, 8)
         }
+        .background(
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) {
+                    onFillScreen()
+                }
+        )
     }
 
     private func expandedWorkspaceHeader(workspace: Workspace, isActive: Bool) -> some View {
@@ -397,6 +411,13 @@ struct SidebarView: View {
                 .help("Create a new workspace")
             }
         }
+        .background(
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) {
+                    onFillScreen()
+                }
+        )
     }
 
     // MARK: - Bottom Controls
@@ -561,15 +582,29 @@ private struct SiteFaviconView<Fallback: View>: View {
 // MARK: - Window Drag Handle
 
 private struct WindowDragHandle: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView {
+    let onDoubleClick: () -> Void
+
+    func makeNSView(context: Context) -> DraggableNSView {
         let view = DraggableNSView()
+        view.onDoubleClick = onDoubleClick
         return view
     }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: DraggableNSView, context: Context) {
+        nsView.onDoubleClick = onDoubleClick
+    }
 }
 
 private final class DraggableNSView: NSView {
+    var onDoubleClick: (() -> Void)?
     override var mouseDownCanMoveWindow: Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 {
+            onDoubleClick?()
+            return
+        }
+        super.mouseDown(with: event)
+    }
 }
 
 // MARK: - Drag & Drop Delegates

@@ -6,6 +6,7 @@ import BrowseCore
 @MainActor
 final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var window: NSWindow?
+    private var preFillFrame: NSRect?
     private let model = BrowserAppModel()
 
     static func main() {
@@ -38,7 +39,8 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             model: model,
             onCloseWindow: { [weak self] in self?.window?.performClose(nil) },
             onMinimizeWindow: { [weak self] in self?.window?.miniaturize(nil) },
-            onToggleFullscreen: { [weak self] in self?.window?.toggleFullScreen(nil) }
+            onToggleFullscreen: { [weak self] in self?.window?.toggleFullScreen(nil) },
+            onFillScreen: { [weak self] in self?.toggleFillScreen() }
         )
 
         let hostingView = NSHostingView(rootView: rootView)
@@ -84,6 +86,26 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     func windowDidExitFullScreen(_ notification: Notification) {
         model.isFullscreen = false
+    }
+
+    private func toggleFillScreen() {
+        guard let window, !window.styleMask.contains(.fullScreen) else { return }
+        guard let visibleFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
+
+        let current = window.frame
+        let tolerance: CGFloat = 2
+        let isAlreadyFilled = abs(current.origin.x - visibleFrame.origin.x) <= tolerance
+            && abs(current.origin.y - visibleFrame.origin.y) <= tolerance
+            && abs(current.width - visibleFrame.width) <= tolerance
+            && abs(current.height - visibleFrame.height) <= tolerance
+
+        if isAlreadyFilled, let restore = preFillFrame {
+            preFillFrame = nil
+            window.setFrame(restore, display: true, animate: true)
+        } else {
+            preFillFrame = current
+            window.setFrame(visibleFrame, display: true, animate: true)
+        }
     }
 
     // MARK: - Main Menu & Shortcuts
