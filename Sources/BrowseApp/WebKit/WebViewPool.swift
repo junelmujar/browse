@@ -8,8 +8,11 @@ final class WebViewPool {
     private var views: [UUID: WKWebView] = [:]
     private var delegates: [UUID: SiteWebViewCoordinator] = [:]
     private var textOnlySiteIDs: Set<UUID> = []
+    private var mutedSiteIDs: Set<UUID> = []
     private var targetURLs: [UUID: URL] = [:]
     private var failedSiteIDs: Set<UUID> = []
+    private var playingAudioSiteIDs: Set<UUID> = []
+    private var mediaMonitorTask: Task<Void, Never>?
     private let contentBlocker: ContentBlockerManager
     private let extensionManager: ExtensionRuntimeManager
 
@@ -17,10 +20,100 @@ final class WebViewPool {
     var onHistoryStateChanged: ((UUID, Bool, Bool) -> Void)?
     var onOpenNewTabRequested: ((URL) -> Void)?
     var onFocusRequested: ((UUID) -> Void)?
+    var onPlayingAudioSitesChanged: ((Set<UUID>) -> Void)?
 
     init(contentBlocker: ContentBlockerManager, extensionManager: ExtensionRuntimeManager) {
         self.contentBlocker = contentBlocker
         self.extensionManager = extensionManager
+        startMediaPlaybackMonitor()
+    }
+
+    private func startMediaPlaybackMonitor() {
+        mediaMonitorTask?.cancel()
+        mediaMonitorTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled else { break }
+                await self.pollMediaPlaybackStates()
+            }
+        }
+    }
+
+    private func pollMediaPlaybackStates() async {
+        let snapshot = Array(views)
+        guard !snapshot.isEmpty else {
+            if !playingAudioSiteIDs.isEmpty {
+                playingAudioSiteIDs = []
+                onPlayingAudioSitesChanged?([])
+            }
+            return
+        }
+
+        var activePlaying = Set<UUID>()
+        for (siteID, webView) in snapshot {
+            let state = await webView.requestMediaPlaybackState()
+            guard views[siteID] != nil else { continue }
+            if state == .playing {
+                activePlaying.insert(siteID)
+            }
+        }
+
+        if activePlaying != playingAudioSiteIDs {
+            playingAudioSiteIDs = activePlaying
+            onPlayingAudioSitesChanged?(activePlaying)
+        }
+    }
+
+    func setMuted(siteID: UUID, muted: Bool) {
+        if muted {
+            mutedSiteIDs.insert(siteID)
+        } else {
+            mutedSiteIDs.remove(siteID)
+        }
+        guard let webView = views[siteID] else { return }
+        applyMuteState(on: webView, muted: muted)
+    }
+
+    private func applyMuteState(on webView: WKWebView, muted: Bool) {
+        let script = """
+        (function() {
+            window.__browseMuted = \(muted ? "true" : "false");
+            function applyMuteToMedia(el) {
+                if (!el || (el.tagName !== 'AUDIO' && el.tagName !== 'VIDEO')) return;
+                if (window.__browseMuted) {
+                    if (el.dataset.browseMutedByApp !== '1') {
+                        el.dataset.browsePrevMuted = el.muted ? '1' : '0';
+                        el.dataset.browseMutedByApp = '1';
+                    }
+                    if (!el.muted) el.muted = true;
+                } else if (el.dataset.browseMutedByApp === '1') {
+                    el.muted = el.dataset.browsePrevMuted === '1';
+                    delete el.dataset.browseMutedByApp;
+                    delete el.dataset.browsePrevMuted;
+                }
+            }
+            function applyAll() {
+                document.querySelectorAll('audio, video').forEach(applyMuteToMedia);
+            }
+            if (!window.__browseMuteGuardInstalled) {
+                window.__browseMuteGuardInstalled = true;
+                document.addEventListener('play', function(e) {
+                    if (window.__browseMuted) applyMuteToMedia(e.target);
+                }, true);
+                document.addEventListener('volumechange', function(e) {
+                    if (window.__browseMuted) applyMuteToMedia(e.target);
+                }, true);
+                const obs = new MutationObserver(function() {
+                    if (window.__browseMuted) applyAll();
+                });
+                if (document.documentElement) {
+                    obs.observe(document.documentElement, { childList: true, subtree: true });
+                }
+            }
+            applyAll();
+        })();
+        """
+        webView.evaluateJavaScript(script, completionHandler: nil)
     }
 
     func webView(for site: SiteTab) -> WKWebView {
@@ -67,6 +160,9 @@ final class WebViewPool {
                 guard let self else { return }
                 if self.textOnlySiteIDs.contains(id) {
                     wv.evaluateJavaScript(NewspaperModeScript.applyScript, completionHandler: nil)
+                }
+                if self.mutedSiteIDs.contains(id) {
+                    self.applyMuteState(on: wv, muted: true)
                 }
             },
             onNavigationSucceeded: { [weak self] id, committedURL in
@@ -192,10 +288,16 @@ final class WebViewPool {
 
     func remove(siteID: UUID) {
         textOnlySiteIDs.remove(siteID)
+        mutedSiteIDs.remove(siteID)
         targetURLs.removeValue(forKey: siteID)
         failedSiteIDs.remove(siteID)
+        if playingAudioSiteIDs.remove(siteID) != nil {
+            onPlayingAudioSitesChanged?(playingAudioSiteIDs)
+        }
         if let webView = views.removeValue(forKey: siteID) {
+            webView.pauseAllMediaPlayback(completionHandler: nil)
             webView.stopLoading()
+            webView.loadHTMLString("", baseURL: nil)
             webView.navigationDelegate = nil
             webView.uiDelegate = nil
         }

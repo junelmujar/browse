@@ -23,6 +23,9 @@ struct StatusBarView: View {
                                 .truncationMode(.tail)
                         }
                         .font(.system(size: 11.5, weight: .medium))
+                        .padding(.horizontal, 6)
+                        .frame(height: 28)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help("Previous: \(prev)")
@@ -42,11 +45,12 @@ struct StatusBarView: View {
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(model.isOpenSitePresented ? Color.black : Color(palette.primaryText))
-                        .frame(width: 26, height: 24)
+                        .frame(width: 28, height: 28)
                         .background(
                             RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .fill(model.isOpenSitePresented ? Color.white : .clear)
                         )
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help("Open a site (⌘T)")
@@ -78,6 +82,9 @@ struct StatusBarView: View {
                                 .truncationMode(.tail)
                         }
                         .font(.system(size: 11.5, weight: .medium))
+                        .padding(.horizontal, 6)
+                        .frame(height: 28)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help("Next: \(next)")
@@ -96,13 +103,15 @@ struct StatusBarView: View {
     }
 
     private func addressPill(for site: SiteTab) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 2) {
             Button {
                 model.reloadActiveSite()
             } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color(palette.secondaryText))
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Refresh (⌘R)")
@@ -115,7 +124,9 @@ struct StatusBarView: View {
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Color(palette.primaryText))
                     .lineLimit(1)
-                    .frame(minWidth: 110, maxWidth: 200, alignment: .leading)
+                    .padding(.horizontal, 6)
+                    .frame(minWidth: 110, maxWidth: 200, minHeight: 26, maxHeight: 26, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Click to edit address (⌘L)")
@@ -126,6 +137,8 @@ struct StatusBarView: View {
                 Image(systemName: site.isTextOnlyMode ? "newspaper.fill" : "newspaper")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(site.isTextOnlyMode ? Color(palette.focusOutline) : Color(palette.secondaryText))
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(site.isTextOnlyMode ? "Exit text-only newspaper mode (⌘⇧R)" : "Text-only newspaper mode (⌘⇧R)")
@@ -136,12 +149,14 @@ struct StatusBarView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(Color(palette.secondaryText))
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Close site (⌘W)")
         }
-        .padding(.horizontal, 9)
-        .frame(height: 24)
+        .padding(.horizontal, 4)
+        .frame(height: 28)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(Color(palette.addressPillBackground))
@@ -160,7 +175,7 @@ struct StatusBarView: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(canBack ? Color(palette.primaryText) : Color(palette.mutedText).opacity(0.45))
-                    .frame(width: 24, height: 24)
+                    .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -173,7 +188,7 @@ struct StatusBarView: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(canForward ? Color(palette.primaryText) : Color(palette.mutedText).opacity(0.45))
-                    .frame(width: 24, height: 24)
+                    .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -198,12 +213,13 @@ struct StatusBarView: View {
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(isSelected ? Color(palette.primaryText) : Color(palette.secondaryText))
                     }
-                    .padding(.horizontal, 8)
-                    .frame(height: 24)
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
                     .background(
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .fill(isSelected ? Color(palette.surfaceActive) : .clear)
                     )
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help("\(mode.label) mode (⌘\(shortcutKey))")

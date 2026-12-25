@@ -50,6 +50,10 @@ final class BrowserAppModel {
 
     // Per-site WebKit back/forward navigation state
     private(set) var siteHistoryState: [UUID: (canGoBack: Bool, canGoForward: Bool)] = [:]
+    // Sites currently playing audio or streaming media
+    private(set) var playingAudioSiteIDs: Set<UUID> = []
+    // Sites currently muted by the user
+    private(set) var mutedSiteIDs: Set<UUID> = []
 
     init(persistence: StatePersistence = StatePersistence()) {
         self.persistence = persistence
@@ -88,6 +92,46 @@ final class BrowserAppModel {
                 self.engine.selectSite(id: siteID)
                 self.saveState()
             }
+        }
+        webViewPool.onPlayingAudioSitesChanged = { [weak self] playingIDs in
+            self?.playingAudioSiteIDs = playingIDs
+        }
+    }
+
+    func isSitePlayingAudio(_ siteID: UUID) -> Bool {
+        playingAudioSiteIDs.contains(siteID)
+    }
+
+    func isWorkspacePlayingAudio(_ workspace: Workspace) -> Bool {
+        workspace.sites.contains { playingAudioSiteIDs.contains($0.id) }
+    }
+
+    func isSiteMuted(_ siteID: UUID) -> Bool {
+        mutedSiteIDs.contains(siteID)
+    }
+
+    func isWorkspaceMuted(_ workspace: Workspace) -> Bool {
+        !workspace.sites.isEmpty && workspace.sites.allSatisfy { mutedSiteIDs.contains($0.id) }
+    }
+
+    func toggleMuteSite(id siteID: UUID) {
+        let shouldMute = !mutedSiteIDs.contains(siteID)
+        setSiteMuted(id: siteID, muted: shouldMute)
+    }
+
+    func setSiteMuted(id siteID: UUID, muted: Bool) {
+        if muted {
+            mutedSiteIDs.insert(siteID)
+        } else {
+            mutedSiteIDs.remove(siteID)
+        }
+        webViewPool.setMuted(siteID: siteID, muted: muted)
+    }
+
+    func toggleMuteWorkspace(_ workspace: Workspace) {
+        let shouldMute = !isWorkspaceMuted(workspace)
+        for site in workspace.sites {
+            setSiteMuted(id: site.id, muted: shouldMute)
         }
     }
 
@@ -238,6 +282,8 @@ final class BrowserAppModel {
 
     func closeSite(id: UUID) {
         siteHistoryState.removeValue(forKey: id)
+        playingAudioSiteIDs.remove(id)
+        mutedSiteIDs.remove(id)
         webViewPool.remove(siteID: id)
         engine.closeSite(id: id)
         saveState()
@@ -290,6 +336,9 @@ final class BrowserAppModel {
         let siteIDs = workspace.sites.map(\.id)
         if engine.deleteWorkspace(id: workspace.id) {
             for id in siteIDs {
+                siteHistoryState.removeValue(forKey: id)
+                playingAudioSiteIDs.remove(id)
+                mutedSiteIDs.remove(id)
                 webViewPool.remove(siteID: id)
             }
             workspacePendingDelete = nil

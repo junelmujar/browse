@@ -187,6 +187,13 @@ struct SidebarView: View {
             Text(workspace.name)
                 .font(.system(size: 13, weight: .semibold))
                 .lineLimit(1)
+            if !isActive && model.isWorkspacePlayingAudio(workspace) {
+                let isMuted = model.isWorkspaceMuted(workspace)
+                Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(isMuted ? Color(palette.mutedText) : Color(palette.focusOutline))
+                    .help(isMuted ? "Audio muted" : "Playing media")
+            }
             Spacer(minLength: 4)
             ZStack(alignment: .trailing) {
                 if isActive {
@@ -236,6 +243,12 @@ struct SidebarView: View {
             model.selectWorkspace(id: workspace.id)
         }
         .contextMenu {
+            if !workspace.sites.isEmpty {
+                Button(model.isWorkspaceMuted(workspace) ? "Unmute Audio/Video" : "Mute Audio/Video") {
+                    model.toggleMuteWorkspace(workspace)
+                }
+                Divider()
+            }
             Button("Edit workspace…") {
                 model.workspaceEditorMode = .edit(workspace)
             }
@@ -273,6 +286,21 @@ struct SidebarView: View {
                 .lineLimit(1)
 
             Spacer(minLength: 4)
+
+            if model.isSitePlayingAudio(site.id) || model.isSiteMuted(site.id) {
+                let isMuted = model.isSiteMuted(site.id)
+                Button {
+                    model.toggleMuteSite(id: site.id)
+                } label: {
+                    Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(isMuted ? Color(palette.mutedText) : Color(palette.focusOutline))
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(isMuted ? "Unmute audio/video" : "Mute audio/video")
+            }
 
             if site.isTextOnlyMode {
                 Image(systemName: "newspaper.fill")
@@ -315,6 +343,15 @@ struct SidebarView: View {
         .onTapGesture {
             model.selectSite(id: site.id)
         }
+        .contextMenu {
+            Button(model.isSiteMuted(site.id) ? "Unmute Audio/Video" : "Mute Audio/Video") {
+                model.toggleMuteSite(id: site.id)
+            }
+            Divider()
+            Button("Close Site", role: .destructive) {
+                model.closeSite(id: site.id)
+            }
+        }
     }
 
     // MARK: - Collapsed Sidebar
@@ -334,9 +371,35 @@ struct SidebarView: View {
                                 .font(.system(size: 13.5, weight: isActive ? .semibold : .regular))
                                 .foregroundStyle(isActive || isSiteDropTarget ? Color(palette.focusOutline) : Color(palette.secondaryText))
                                 .frame(width: 30, height: 24)
+                                .overlay(alignment: .bottomTrailing) {
+                                    if !isActive && model.isWorkspacePlayingAudio(workspace) {
+                                        let isMuted = model.isWorkspaceMuted(workspace)
+                                        Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                            .font(.system(size: 7.5, weight: .bold))
+                                            .foregroundStyle(isMuted ? Color(palette.mutedText) : Color(palette.focusOutline))
+                                            .padding(2)
+                                            .background(Circle().fill(Color(palette.sidebarBackground)))
+                                    }
+                                }
                         }
                         .buttonStyle(.plain)
                         .help("\(workspace.name) — \(workspace.sites.count) \(workspace.sites.count == 1 ? "site" : "sites")")
+                        .contextMenu {
+                            if !workspace.sites.isEmpty {
+                                Button(model.isWorkspaceMuted(workspace) ? "Unmute Audio/Video" : "Mute Audio/Video") {
+                                    model.toggleMuteWorkspace(workspace)
+                                }
+                                Divider()
+                            }
+                            Button("Edit workspace…") {
+                                model.workspaceEditorMode = .edit(workspace)
+                            }
+                            if model.state.workspaces.count > 1 {
+                                Button("Delete workspace…", role: .destructive) {
+                                    model.workspacePendingDelete = workspace
+                                }
+                            }
+                        }
 
                         if isActive && !workspace.sites.isEmpty {
                             VStack(spacing: 5) {
@@ -370,10 +433,29 @@ struct SidebarView: View {
                                             RoundedRectangle(cornerRadius: 7, style: .continuous)
                                                 .stroke(isFocused ? Color(palette.focusOutline) : .clear, lineWidth: 1.5)
                                         )
+                                        .overlay(alignment: .bottomTrailing) {
+                                            if model.isSitePlayingAudio(site.id) || model.isSiteMuted(site.id) {
+                                                let isMuted = model.isSiteMuted(site.id)
+                                                Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                                    .font(.system(size: 7.5, weight: .bold))
+                                                    .foregroundStyle(isMuted ? Color(palette.mutedText) : Color(palette.focusOutline))
+                                                    .padding(2)
+                                                    .background(Circle().fill(Color(palette.sidebarBackground)))
+                                            }
+                                        }
                                     }
                                     .buttonStyle(.plain)
                                     .opacity(model.draggingSiteID == site.id ? 0.45 : 1.0)
                                     .help("\(site.title) (\(site.displayHost))")
+                                    .contextMenu {
+                                        Button(model.isSiteMuted(site.id) ? "Unmute Audio/Video" : "Mute Audio/Video") {
+                                            model.toggleMuteSite(id: site.id)
+                                        }
+                                        Divider()
+                                        Button("Close Site", role: .destructive) {
+                                            model.closeSite(id: site.id)
+                                        }
+                                    }
                                     .onDrag {
                                         model.draggingSiteID = site.id
                                         return NSItemProvider(object: "site:\(site.id.uuidString)" as NSString)
