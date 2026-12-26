@@ -435,18 +435,42 @@ public enum NewspaperModeScript {
             style.textContent = `
                 html.browse-newspaper-active, html.browse-newspaper-active body {
                     overflow: hidden !important;
+                    scrollbar-gutter: auto !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
+                    max-width: none !important;
+                    border: 0 !important;
+                    transform: none !important;
+                    filter: none !important;
+                    perspective: none !important;
+                    contain: none !important;
+                    background: #F5F1E8 !important;
                 }
                 #${OVERLAY_ID} {
                     position: fixed !important;
+                    top: 0 !important;
+                    right: 0 !important;
+                    bottom: 0 !important;
+                    left: 0 !important;
                     inset: 0 !important;
+                    width: 100% !important;
+                    height: 100% !important;
+                    max-width: none !important;
+                    max-height: none !important;
+                    margin: 0 !important;
+                    border: 0 !important;
+                    transform: none !important;
                     z-index: 2147483647 !important;
+                    overflow-x: hidden !important;
                     overflow-y: auto !important;
+                    scrollbar-gutter: auto !important;
                     background: #F5F1E8 !important;
                     color: #1A1815 !important;
                     font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif !important;
                     -webkit-font-smoothing: antialiased !important;
                     box-sizing: border-box !important;
-                    padding: 36px 28px 72px !important;
+                    padding: 18px 28px 72px !important;
                 }
                 #${OVERLAY_ID} * {
                     box-sizing: border-box !important;
@@ -458,6 +482,15 @@ public enum NewspaperModeScript {
                 }
                 #${OVERLAY_ID}.bn-single-col .bn-sheet {
                     max-width: 720px !important;
+                }
+                #${OVERLAY_ID} .bn-controls-bar {
+                    display: flex !important;
+                    justify-content: center !important;
+                    align-items: center !important;
+                    gap: 10px !important;
+                    margin: 0 0 14px 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
                 }
                 #${OVERLAY_ID} .bn-masthead {
                     border-top: 4px double #1A1815 !important;
@@ -490,25 +523,31 @@ public enum NewspaperModeScript {
                     display: inline-flex !important;
                     align-items: center !important;
                     gap: 14px !important;
+                    text-align: right !important;
                 }
                 #${OVERLAY_ID} .bn-col-toggle {
                     display: inline-flex !important;
                     align-items: center !important;
+                    width: auto !important;
                     border: 1px solid rgba(26,24,21,0.35) !important;
                     border-radius: 4px !important;
                     overflow: hidden !important;
-                    flex-shrink: 0 !important;
-                }
-                @media (max-width: 739px) {
-                    #${OVERLAY_ID} .bn-col-toggle {
-                        display: none !important;
-                    }
+                    flex: 0 0 auto !important;
                 }
                 #${OVERLAY_ID} .bn-col-btn {
                     appearance: none !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    width: auto !important;
+                    min-width: 0 !important;
+                    max-width: none !important;
+                    height: auto !important;
+                    flex: 0 0 auto !important;
+                    white-space: nowrap !important;
                     border: none !important;
                     margin: 0 !important;
-                    padding: 3px 8px !important;
+                    padding: 4px 10px !important;
                     background: transparent !important;
                     color: #4A453E !important;
                     font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
@@ -529,10 +568,19 @@ public enum NewspaperModeScript {
                 }
                 #${OVERLAY_ID} .bn-img-toggle {
                     appearance: none !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    width: auto !important;
+                    min-width: 0 !important;
+                    max-width: none !important;
+                    height: auto !important;
+                    flex: 0 0 auto !important;
+                    white-space: nowrap !important;
                     border: 1px solid rgba(26,24,21,0.35) !important;
                     border-radius: 4px !important;
                     margin: 0 !important;
-                    padding: 3px 8px !important;
+                    padding: 4px 10px !important;
                     background: transparent !important;
                     color: #4A453E !important;
                     font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
@@ -542,7 +590,6 @@ public enum NewspaperModeScript {
                     text-transform: uppercase !important;
                     line-height: 1.2 !important;
                     cursor: pointer !important;
-                    flex-shrink: 0 !important;
                 }
                 #${OVERLAY_ID} .bn-img-toggle:hover {
                     background: rgba(26,24,21,0.08) !important;
@@ -599,14 +646,9 @@ public enum NewspaperModeScript {
                     color: #1E1C19 !important;
                     text-align: justify !important;
                     hyphens: auto !important;
-                    column-count: 1 !important;
-                }
-                @media (min-width: 740px) {
-                    #${OVERLAY_ID} .bn-columns {
-                        column-count: 2 !important;
-                        column-gap: 40px !important;
-                        column-rule: 1px solid rgba(26,24,21,0.18) !important;
-                    }
+                    column-count: 2 !important;
+                    column-gap: clamp(20px, 3.5vw, 40px) !important;
+                    column-rule: 1px solid rgba(26,24,21,0.18) !important;
                 }
                 #${OVERLAY_ID} .bn-columns p {
                     margin: 0 0 14px 0 !important;
@@ -669,19 +711,14 @@ public enum NewspaperModeScript {
                     margin: 0 !important;
                     padding: 0 !important;
                     text-align: left !important;
-                    column-count: 1 !important;
+                    column-count: 2 !important;
+                    column-gap: clamp(20px, 3.5vw, 40px) !important;
+                    column-rule: 1px solid rgba(26,24,21,0.18) !important;
                 }
-                @media (min-width: 740px) {
-                    #${OVERLAY_ID} .bn-link-index {
-                        column-count: 2 !important;
-                        column-gap: 40px !important;
-                        column-rule: 1px solid rgba(26,24,21,0.18) !important;
-                    }
-                    #${OVERLAY_ID}.bn-single-col .bn-columns,
-                    #${OVERLAY_ID}.bn-single-col .bn-link-index {
-                        column-count: 1 !important;
-                        column-rule: none !important;
-                    }
+                #${OVERLAY_ID}.bn-single-col .bn-columns,
+                #${OVERLAY_ID}.bn-single-col .bn-link-index {
+                    column-count: 1 !important;
+                    column-rule: none !important;
                 }
                 #${OVERLAY_ID} .bn-index-item {
                     display: flex !important;
@@ -807,6 +844,9 @@ public enum NewspaperModeScript {
             colToggle.appendChild(btn2);
             mastRight.appendChild(mastDate);
 
+            const controlsBar = document.createElement('div');
+            controlsBar.className = 'bn-controls-bar';
+
             if (!isLinkIndex) {
                 const imgBtn = document.createElement('button');
                 imgBtn.type = 'button';
@@ -824,10 +864,11 @@ public enum NewspaperModeScript {
                 }
                 imgBtn.addEventListener('click', function() { applyImagesMode(!savedImages); });
                 applyImagesMode(savedImages);
-                mastRight.appendChild(imgBtn);
+                controlsBar.appendChild(imgBtn);
             }
 
-            mastRight.appendChild(colToggle);
+            controlsBar.appendChild(colToggle);
+            sheet.appendChild(controlsBar);
 
             masthead.appendChild(mastName);
             masthead.appendChild(mastRight);
@@ -862,7 +903,9 @@ public enum NewspaperModeScript {
 
             (document.head || document.documentElement).appendChild(style);
             document.documentElement.classList.add('browse-newspaper-active');
-            document.body.appendChild(overlay);
+            document.documentElement.style.setProperty('overflow', 'hidden', 'important');
+            document.documentElement.style.setProperty('scrollbar-gutter', 'auto', 'important');
+            document.documentElement.appendChild(overlay);
             const curtain = document.getElementById(CURTAIN_ID);
             if (curtain) curtain.remove();
         })();
@@ -880,6 +923,8 @@ public enum NewspaperModeScript {
             const curtain = document.getElementById('\(preloadCurtainStyleID)');
             if (curtain) curtain.remove();
             document.documentElement.classList.remove('browse-newspaper-active');
+            document.documentElement.style.removeProperty('overflow');
+            document.documentElement.style.removeProperty('scrollbar-gutter');
         })();
         """
     }
