@@ -516,6 +516,9 @@ struct SettingsView: View {
                 ("Focus mode", ["⌘", "1"]),
                 ("Split mode", ["⌘", "2"]),
                 ("Grid mode", ["⌘", "3"]),
+                ("Increase font size (Zoom in)", ["⌘", "+"]),
+                ("Decrease font size (Zoom out)", ["⌘", "-"]),
+                ("Reset font size (Actual size)", ["⌘", "0"]),
                 ("Toggle sidebar", ["⌘", "\\"]),
                 ("Toggle full screen", ["⌘", "F"]),
                 ("Open Settings", ["⌘", ","])

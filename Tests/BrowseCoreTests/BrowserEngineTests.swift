@@ -164,4 +164,34 @@ struct BrowserEngineTests {
         }
         #expect(WorkspaceIcon.openSource.displayName == "Open Source")
     }
+
+    @Test("Per-site pageZoom adjusts independently, clamps to bounds, resets, and persists")
+    func perSitePageZoomAdjustAndPersist() throws {
+        var engine = makeSeededEngine()
+        let firstID = engine.activeWorkspace.sites[0].id
+        let secondID = engine.activeWorkspace.sites[1].id
+
+        #expect(engine.activeWorkspace.sites[0].pageZoom == 1.0)
+        #expect(engine.activeWorkspace.sites[1].pageZoom == 1.0)
+
+        let zoomedIn = engine.adjustPageZoom(siteID: firstID, delta: SiteTab.pageZoomStep)
+        #expect(zoomedIn == 1.1)
+        #expect(engine.activeWorkspace.sites[0].pageZoom == 1.1)
+        #expect(engine.activeWorkspace.sites[1].pageZoom == 1.0)
+
+        let clampedMax = engine.adjustPageZoom(siteID: firstID, delta: 5.0)
+        #expect(clampedMax == SiteTab.maxPageZoom)
+
+        let clampedMin = engine.adjustPageZoom(siteID: secondID, delta: -5.0)
+        #expect(clampedMin == SiteTab.minPageZoom)
+
+        let encoded = try JSONEncoder().encode(engine.state)
+        let decoded = try JSONDecoder().decode(BrowserState.self, from: encoded)
+        #expect(decoded.workspaces[0].sites[0].pageZoom == SiteTab.maxPageZoom)
+        #expect(decoded.workspaces[0].sites[1].pageZoom == SiteTab.minPageZoom)
+
+        let reset = engine.resetPageZoom(siteID: firstID)
+        #expect(reset == 1.0)
+        #expect(engine.activeWorkspace.sites[0].pageZoom == 1.0)
+    }
 }

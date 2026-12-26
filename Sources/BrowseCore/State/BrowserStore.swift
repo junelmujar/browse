@@ -322,6 +322,29 @@ public struct BrowserEngine: Equatable, Sendable {
         }
     }
 
+    @discardableResult
+    public mutating func adjustPageZoom(siteID: UUID, delta: Double) -> Double {
+        for wsIdx in state.workspaces.indices {
+            if let siteIdx = state.workspaces[wsIdx].sites.firstIndex(where: { $0.id == siteID }) {
+                let updated = SiteTab.clampPageZoom(state.workspaces[wsIdx].sites[siteIdx].pageZoom + delta)
+                state.workspaces[wsIdx].sites[siteIdx].pageZoom = updated
+                return updated
+            }
+        }
+        return 1.0
+    }
+
+    @discardableResult
+    public mutating func resetPageZoom(siteID: UUID) -> Double {
+        for wsIdx in state.workspaces.indices {
+            if let siteIdx = state.workspaces[wsIdx].sites.firstIndex(where: { $0.id == siteID }) {
+                state.workspaces[wsIdx].sites[siteIdx].pageZoom = 1.0
+                return 1.0
+            }
+        }
+        return 1.0
+    }
+
     public mutating func pagePrevious() {
         let wsIdx = activeWorkspaceIndex
         let pageSize = state.workspaces[wsIdx].layoutMode.maxVisibleSites

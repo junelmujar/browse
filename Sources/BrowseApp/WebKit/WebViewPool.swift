@@ -145,6 +145,7 @@ final class WebViewPool {
         }
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsMagnification = true
+        webView.pageZoom = CGFloat(site.pageZoom)
         webView.isInspectable = true
         webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15"
 
@@ -211,6 +212,10 @@ final class WebViewPool {
         }
 
         return webView
+    }
+
+    func setPageZoom(siteID: UUID, zoom: Double) {
+        views[siteID]?.pageZoom = CGFloat(SiteTab.clampPageZoom(zoom))
     }
 
     func setTextOnlyMode(siteID: UUID, enabled: Bool) {

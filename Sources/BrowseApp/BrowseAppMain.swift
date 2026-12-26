@@ -160,6 +160,10 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         viewMenu.addItem(withTitle: "Split Mode", action: #selector(setSplitMode), keyEquivalent: "2")
         viewMenu.addItem(withTitle: "Grid Mode", action: #selector(setGridMode), keyEquivalent: "3")
         viewMenu.addItem(.separator())
+        viewMenu.addItem(withTitle: "Zoom In", action: #selector(zoomIn), keyEquivalent: "+")
+        viewMenu.addItem(withTitle: "Zoom Out", action: #selector(zoomOut), keyEquivalent: "-")
+        viewMenu.addItem(withTitle: "Actual Size", action: #selector(resetZoom), keyEquivalent: "0")
+        viewMenu.addItem(.separator())
         viewMenu.addItem(withTitle: "Toggle Sidebar", action: #selector(toggleSidebar), keyEquivalent: "\\")
         viewMenu.addItem(withTitle: "Toggle Full Screen", action: #selector(toggleFullscreen), keyEquivalent: "f")
         viewMenuItem.submenu = viewMenu
@@ -212,6 +216,9 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func setFocusMode() { model.setLayoutMode(.focus) }
     @objc private func setSplitMode() { model.setLayoutMode(.split) }
     @objc private func setGridMode() { model.setLayoutMode(.grid) }
+    @objc private func zoomIn() { model.zoomInActiveSite() }
+    @objc private func zoomOut() { model.zoomOutActiveSite() }
+    @objc private func resetZoom() { model.resetZoomActiveSite() }
     @objc private func toggleSidebar() { model.toggleSidebar() }
     @objc private func toggleFullscreen() { window?.toggleFullScreen(nil) }
 }

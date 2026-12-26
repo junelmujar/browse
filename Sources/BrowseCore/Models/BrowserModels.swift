@@ -126,12 +126,17 @@ public enum WorkspaceIcon: String, Codable, CaseIterable, Sendable, Equatable {
 }
 
 public struct SiteTab: Identifiable, Codable, Equatable, Hashable, Sendable {
+    public static let minPageZoom: Double = 0.5
+    public static let maxPageZoom: Double = 3.0
+    public static let pageZoomStep: Double = 0.1
+
     public var id: UUID
     public var title: String
     public var urlString: String
     public var badgeColorHex: String
     public var faviconURLString: String?
     public var isTextOnlyMode: Bool
+    public var pageZoom: Double
     public var lastVisitedAt: Date
 
     public init(
@@ -141,6 +146,7 @@ public struct SiteTab: Identifiable, Codable, Equatable, Hashable, Sendable {
         badgeColorHex: String? = nil,
         faviconURLString: String? = nil,
         isTextOnlyMode: Bool = false,
+        pageZoom: Double = 1.0,
         lastVisitedAt: Date = Date()
     ) {
         self.id = id
@@ -149,11 +155,12 @@ public struct SiteTab: Identifiable, Codable, Equatable, Hashable, Sendable {
         self.badgeColorHex = badgeColorHex ?? SiteTab.deterministicBadgeHex(for: urlString)
         self.faviconURLString = faviconURLString
         self.isTextOnlyMode = isTextOnlyMode
+        self.pageZoom = SiteTab.clampPageZoom(pageZoom)
         self.lastVisitedAt = lastVisitedAt
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, title, urlString, badgeColorHex, faviconURLString, isTextOnlyMode, lastVisitedAt
+        case id, title, urlString, badgeColorHex, faviconURLString, isTextOnlyMode, pageZoom, lastVisitedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -164,7 +171,14 @@ public struct SiteTab: Identifiable, Codable, Equatable, Hashable, Sendable {
         self.badgeColorHex = try c.decode(String.self, forKey: .badgeColorHex)
         self.faviconURLString = try c.decodeIfPresent(String.self, forKey: .faviconURLString)
         self.isTextOnlyMode = try c.decodeIfPresent(Bool.self, forKey: .isTextOnlyMode) ?? false
+        let decodedZoom = try c.decodeIfPresent(Double.self, forKey: .pageZoom) ?? 1.0
+        self.pageZoom = SiteTab.clampPageZoom(decodedZoom)
         self.lastVisitedAt = try c.decodeIfPresent(Date.self, forKey: .lastVisitedAt) ?? Date()
+    }
+
+    public static func clampPageZoom(_ value: Double) -> Double {
+        let clamped = min(max(value, minPageZoom), maxPageZoom)
+        return (clamped * 100).rounded() / 100
     }
 
     public var displayHost: String {

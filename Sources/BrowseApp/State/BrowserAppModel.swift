@@ -411,6 +411,27 @@ final class BrowserAppModel {
         saveState()
     }
 
+    func zoomInActiveSite() {
+        guard let active = activeSite else { return }
+        let updated = engine.adjustPageZoom(siteID: active.id, delta: SiteTab.pageZoomStep)
+        webViewPool.setPageZoom(siteID: active.id, zoom: updated)
+        saveState()
+    }
+
+    func zoomOutActiveSite() {
+        guard let active = activeSite else { return }
+        let updated = engine.adjustPageZoom(siteID: active.id, delta: -SiteTab.pageZoomStep)
+        webViewPool.setPageZoom(siteID: active.id, zoom: updated)
+        saveState()
+    }
+
+    func resetZoomActiveSite() {
+        guard let active = activeSite else { return }
+        let reset = engine.resetPageZoom(siteID: active.id)
+        webViewPool.setPageZoom(siteID: active.id, zoom: reset)
+        saveState()
+    }
+
     func pagePrevious() {
         engine.pagePrevious()
         saveState()
