@@ -120,13 +120,18 @@ struct StatusBarView: View {
                 model.isOpenSitePresented = false
                 model.isEditAddressPresented.toggle()
             } label: {
-                Text(site.displayHost)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(Color(palette.primaryText))
-                    .lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .frame(minWidth: 110, maxWidth: 200, minHeight: 26, maxHeight: 26, alignment: .leading)
-                    .contentShape(Rectangle())
+                HStack(spacing: 6) {
+                    SiteFaviconView(site: site, size: 13) {
+                        EmptyView()
+                    }
+                    Text(site.displayHost)
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(Color(palette.primaryText))
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 6)
+                .frame(minWidth: 110, maxWidth: 200, minHeight: 26, maxHeight: 26, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Click to edit address (⌘L)")

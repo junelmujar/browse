@@ -24,9 +24,12 @@ struct OpenSiteOverlayView: View {
                             model.openSuggestion(item)
                         } label: {
                             HStack(spacing: 10) {
-                                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                    .fill(Color(hex: item.badgeColorHex))
-                                    .frame(width: 12, height: 12)
+                                SiteFaviconView(urlString: item.urlString, size: 14) {
+                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        .fill(Color(hex: item.badgeColorHex))
+                                        .frame(width: 12, height: 12)
+                                }
+                                .frame(width: 14, height: 14)
 
                                 Text(item.title)
                                     .font(.system(size: 13, weight: .medium))

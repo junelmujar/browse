@@ -397,8 +397,16 @@ private final class SiteWebViewCoordinator: NSObject, WKNavigationDelegate, WKUI
 
         let faviconScript = """
         (function() {
-            const link = document.querySelector('link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]');
-            if (link && link.href) return link.href;
+            const links = Array.from(document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]'))
+                .filter(l => l && l.href);
+            const isRaster = (l) => {
+                const type = (l.getAttribute('type') || '').toLowerCase();
+                const href = (l.href || '').toLowerCase();
+                return !type.includes('svg') && !href.endsWith('.svg') && !href.includes('.svg?');
+            };
+            const raster = links.find(isRaster);
+            if (raster) return raster.href;
+            if (links.length > 0) return links[0].href;
             if (window.location.origin && window.location.origin !== 'null') {
                 return window.location.origin + '/favicon.ico';
             }
