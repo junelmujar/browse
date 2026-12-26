@@ -116,6 +116,8 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         // App menu
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "About Browse", action: #selector(openAbout), keyEquivalent: "")
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Quit Browse", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -164,6 +166,13 @@ final class BrowseAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         mainMenu.addItem(viewMenuItem)
 
         NSApp.mainMenu = mainMenu
+    }
+
+    @objc private func openAbout() {
+        model.isOpenSitePresented = false
+        model.isEditAddressPresented = false
+        model.settingsTab = .about
+        model.isSettingsPresented = true
     }
 
     @objc private func openSettings() {

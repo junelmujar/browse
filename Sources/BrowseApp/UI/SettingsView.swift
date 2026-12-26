@@ -25,6 +25,8 @@ struct SettingsView: View {
                             extensionsSection
                         case .shortcuts:
                             shortcutsSection
+                        case .about:
+                            aboutSection
                         }
                     }
                     .padding(.bottom, 32)
@@ -574,6 +576,205 @@ struct SettingsView: View {
                     .fill(Color(palette.surfaceHighlight))
             )
         }
+    }
+
+    // MARK: - About Tab
+
+    private struct OpenSourceCredit: Identifiable {
+        let id: String
+        let name: String
+        let license: String
+        let summary: String
+        let urlString: String
+    }
+
+    private var appVersionLabel: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "Version \(version) (\(build))"
+    }
+
+    private var openSourceCredits: [OpenSourceCredit] {
+        [
+            OpenSourceCredit(
+                id: "webkit",
+                name: "WebKit & JavaScriptCore",
+                license: "LGPL-2.1 / BSD-2-Clause",
+                summary: "Open-source browser rendering engine, content rule lists, JavaScript runtime, and WKWebExtension support.",
+                urlString: "https://webkit.org"
+            ),
+            OpenSourceCredit(
+                id: "swift",
+                name: "Swift & Swift Package Manager",
+                license: "Apache-2.0",
+                summary: "Open-source programming language, Swift 6 concurrency runtime, and package build tooling.",
+                urlString: "https://swift.org"
+            ),
+            OpenSourceCredit(
+                id: "swift-testing",
+                name: "Swift Testing",
+                license: "Apache-2.0",
+                summary: "Open-source Swift testing framework used to validate BrowseCore and WebKit integration suites.",
+                urlString: "https://github.com/swiftlang/swift-testing"
+            ),
+            OpenSourceCredit(
+                id: "chromium-extensions",
+                name: "Chromium CRX & WebExtensions Spec",
+                license: "BSD-3-Clause",
+                summary: "CRX2/CRX3 extension archive format and Manifest V2/V3 specification supported by Browse's pure-Swift unpacker.",
+                urlString: "https://www.chromium.org"
+            )
+        ]
+    }
+
+    private var aboutSection: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(spacing: 16) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color(palette.surfaceActive))
+                        .frame(width: 56, height: 56)
+                    Image(systemName: "safari")
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(Color(palette.focusOutline))
+                }
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                )
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("Browse")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(Color(palette.primaryText))
+                        Text(appVersionLabel)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Color(palette.mutedText))
+                    }
+                    Text("A minimalist, workspace-first macOS browser with Focus, Split, and Grid layouts, built-in ad blocking, Newspaper Mode, and Web Extensions.")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Color(palette.secondaryText))
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(spacing: 6) {
+                        aboutMetaPill("Swift 6")
+                        aboutMetaPill("macOS 15+")
+                        aboutMetaPill("0 Third-Party Packages")
+                    }
+                    .padding(.top, 4)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color(palette.surfaceHighlight))
+            )
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Open Source Libraries & Technologies")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(palette.primaryText))
+
+                Text("Browse has no third-party external package dependencies and builds directly on these open-source projects and standards:")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color(palette.secondaryText))
+
+                VStack(spacing: 0) {
+                    ForEach(Array(openSourceCredits.enumerated()), id: \.element.id) { idx, credit in
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 8) {
+                                    Text(credit.name)
+                                        .font(.system(size: 13.5, weight: .semibold))
+                                        .foregroundStyle(Color(palette.primaryText))
+                                    Text(credit.license)
+                                        .font(.system(size: 10.5, weight: .medium))
+                                        .foregroundStyle(Color(palette.secondaryText))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                                .fill(Color(palette.surfaceActive))
+                                        )
+                                }
+                                Text(credit.summary)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Color(palette.secondaryText))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+
+                            Spacer(minLength: 8)
+
+                            if let url = URL(string: credit.urlString) {
+                                Button {
+                                    model.openURL(url, title: credit.name)
+                                } label: {
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(Color(palette.secondaryText))
+                                        .frame(width: 26, height: 26)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                .fill(Color(palette.surfaceActive))
+                                        )
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .help("Open \(credit.urlString)")
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 11)
+
+                        if idx < openSourceCredits.count - 1 {
+                            Rectangle()
+                                .fill(Color(palette.divider))
+                                .frame(height: 1)
+                                .padding(.leading, 14)
+                        }
+                    }
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color(palette.surfaceHighlight))
+                )
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Apple System Frameworks")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(palette.primaryText))
+
+                HStack(spacing: 8) {
+                    ForEach(["SwiftUI", "AppKit", "WebKit", "Network", "UniformTypeIdentifiers"], id: \.self) { fw in
+                        Text(fw)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Color(palette.primaryText))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(Color(palette.surfaceHighlight))
+                            )
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    private func aboutMetaPill(_ label: String) -> some View {
+        Text(label)
+            .font(.system(size: 10.5, weight: .semibold))
+            .foregroundStyle(Color(palette.secondaryText))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color(palette.surfaceActive))
+            )
     }
 
     @ViewBuilder

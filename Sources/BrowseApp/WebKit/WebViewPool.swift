@@ -7,6 +7,7 @@ import BrowseCore
 final class WebViewPool {
     private var views: [UUID: WKWebView] = [:]
     private var delegates: [UUID: SiteWebViewCoordinator] = [:]
+    private var loadObservations: [UUID: [NSKeyValueObservation]] = [:]
     private var textOnlySiteIDs: Set<UUID> = []
     private var mutedSiteIDs: Set<UUID> = []
     private var targetURLs: [UUID: URL] = [:]
@@ -21,6 +22,7 @@ final class WebViewPool {
     var onOpenNewTabRequested: ((URL) -> Void)?
     var onFocusRequested: ((UUID) -> Void)?
     var onPlayingAudioSitesChanged: ((Set<UUID>) -> Void)?
+    var onLoadingStateChanged: ((UUID, Bool, Double) -> Void)?
 
     init(contentBlocker: ContentBlockerManager, extensionManager: ExtensionRuntimeManager) {
         self.contentBlocker = contentBlocker
@@ -174,6 +176,10 @@ final class WebViewPool {
             },
             onNavigationFailed: { [weak self] id, _ in
                 self?.failedSiteIDs.insert(id)
+                self?.onLoadingStateChanged?(id, false, 0)
+            },
+            onLoadingChanged: { [weak self] id, isLoading, progress in
+                self?.onLoadingStateChanged?(id, isLoading, progress)
             },
             onOpenNewTab: { [weak self] url in
                 self?.onOpenNewTabRequested?(url)
@@ -183,6 +189,21 @@ final class WebViewPool {
         webView.uiDelegate = coordinator
         delegates[site.id] = coordinator
         views[site.id] = webView
+
+        let siteID = site.id
+        let progressObs = webView.observe(\.estimatedProgress, options: [.new]) { [weak self, weak webView] _, _ in
+            Task { @MainActor [weak self, weak webView] in
+                guard let self, let webView, self.views[siteID] === webView else { return }
+                self.onLoadingStateChanged?(siteID, webView.isLoading, webView.estimatedProgress)
+            }
+        }
+        let loadingObs = webView.observe(\.isLoading, options: [.new]) { [weak self, weak webView] _, _ in
+            Task { @MainActor [weak self, weak webView] in
+                guard let self, let webView, self.views[siteID] === webView else { return }
+                self.onLoadingStateChanged?(siteID, webView.isLoading, webView.estimatedProgress)
+            }
+        }
+        loadObservations[siteID] = [progressObs, loadingObs]
 
         if let url = URL(string: site.urlString) {
             targetURLs[site.id] = url
@@ -291,6 +312,8 @@ final class WebViewPool {
         mutedSiteIDs.remove(siteID)
         targetURLs.removeValue(forKey: siteID)
         failedSiteIDs.remove(siteID)
+        loadObservations.removeValue(forKey: siteID)?.forEach { $0.invalidate() }
+        onLoadingStateChanged?(siteID, false, 0)
         if playingAudioSiteIDs.remove(siteID) != nil {
             onPlayingAudioSitesChanged?(playingAudioSiteIDs)
         }
@@ -331,6 +354,7 @@ private final class SiteWebViewCoordinator: NSObject, WKNavigationDelegate, WKUI
     let onDidFinishLoad: (UUID, WKWebView) -> Void
     let onNavigationSucceeded: (UUID, URL?) -> Void
     let onNavigationFailed: (UUID, Error) -> Void
+    let onLoadingChanged: (UUID, Bool, Double) -> Void
     let onOpenNewTab: (URL) -> Void
 
     init(
@@ -340,6 +364,7 @@ private final class SiteWebViewCoordinator: NSObject, WKNavigationDelegate, WKUI
         onDidFinishLoad: @escaping (UUID, WKWebView) -> Void,
         onNavigationSucceeded: @escaping (UUID, URL?) -> Void,
         onNavigationFailed: @escaping (UUID, Error) -> Void,
+        onLoadingChanged: @escaping (UUID, Bool, Double) -> Void,
         onOpenNewTab: @escaping (URL) -> Void
     ) {
         self.siteID = siteID
@@ -348,7 +373,12 @@ private final class SiteWebViewCoordinator: NSObject, WKNavigationDelegate, WKUI
         self.onDidFinishLoad = onDidFinishLoad
         self.onNavigationSucceeded = onNavigationSucceeded
         self.onNavigationFailed = onNavigationFailed
+        self.onLoadingChanged = onLoadingChanged
         self.onOpenNewTab = onOpenNewTab
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        onLoadingChanged(siteID, true, max(0.08, webView.estimatedProgress))
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {

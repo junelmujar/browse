@@ -7,6 +7,7 @@ enum SettingsTab: String, CaseIterable {
     case appearance = "Appearance"
     case extensions = "Extensions"
     case shortcuts = "Shortcuts"
+    case about = "About"
 }
 
 enum WorkspaceEditorMode: Identifiable, Equatable {
@@ -19,6 +20,11 @@ enum WorkspaceEditorMode: Identifiable, Equatable {
         case .edit(let ws): "edit-\(ws.id.uuidString)"
         }
     }
+}
+
+struct SiteLoadingState: Equatable {
+    var isLoading: Bool = false
+    var progress: Double = 0
 }
 
 @MainActor
@@ -54,6 +60,8 @@ final class BrowserAppModel {
     private(set) var playingAudioSiteIDs: Set<UUID> = []
     // Sites currently muted by the user
     private(set) var mutedSiteIDs: Set<UUID> = []
+    // Per-site WebKit loading state and progress (0...1)
+    private(set) var siteLoadingState: [UUID: SiteLoadingState] = [:]
 
     init(persistence: StatePersistence = StatePersistence()) {
         self.persistence = persistence
@@ -96,6 +104,13 @@ final class BrowserAppModel {
         webViewPool.onPlayingAudioSitesChanged = { [weak self] playingIDs in
             self?.playingAudioSiteIDs = playingIDs
         }
+        webViewPool.onLoadingStateChanged = { [weak self] siteID, isLoading, progress in
+            self?.siteLoadingState[siteID] = SiteLoadingState(isLoading: isLoading, progress: progress)
+        }
+    }
+
+    func loadingState(for siteID: UUID) -> SiteLoadingState {
+        siteLoadingState[siteID] ?? SiteLoadingState()
     }
 
     func isSitePlayingAudio(_ siteID: UUID) -> Bool {
@@ -282,6 +297,7 @@ final class BrowserAppModel {
 
     func closeSite(id: UUID) {
         siteHistoryState.removeValue(forKey: id)
+        siteLoadingState.removeValue(forKey: id)
         playingAudioSiteIDs.remove(id)
         mutedSiteIDs.remove(id)
         webViewPool.remove(siteID: id)
@@ -337,6 +353,7 @@ final class BrowserAppModel {
         if engine.deleteWorkspace(id: workspace.id) {
             for id in siteIDs {
                 siteHistoryState.removeValue(forKey: id)
+                siteLoadingState.removeValue(forKey: id)
                 playingAudioSiteIDs.remove(id)
                 mutedSiteIDs.remove(id)
                 webViewPool.remove(siteID: id)

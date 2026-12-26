@@ -210,7 +210,25 @@ struct ViewportView: View {
 
     private func paneView(for site: SiteTab, showFocusOutline: Bool) -> some View {
         let isFocused = model.activeSite?.id == site.id
+        let load = model.loadingState(for: site.id)
         return WebViewContainer(webView: model.webViewPool.webView(for: site))
+            .overlay(alignment: .bottom) {
+                GeometryReader { geo in
+                    let clamped = max(0.06, min(1.0, load.progress))
+                    ZStack(alignment: .leading) {
+                        Rectangle()
+                            .fill(Color(palette.divider).opacity(0.45))
+                        Rectangle()
+                            .fill(Color(palette.focusOutline))
+                            .frame(width: geo.size.width * clamped)
+                            .animation(.easeOut(duration: 0.18), value: clamped)
+                    }
+                }
+                .frame(height: 4)
+                .opacity(load.isLoading ? 1 : 0)
+                .animation(.easeOut(duration: 0.22), value: load.isLoading)
+                .allowsHitTesting(false)
+            }
             .overlay {
                 if showFocusOutline && isFocused {
                     Rectangle()
