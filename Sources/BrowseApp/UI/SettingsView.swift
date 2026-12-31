@@ -633,18 +633,24 @@ struct SettingsView: View {
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(spacing: 16) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color(palette.surfaceActive))
-                        .frame(width: 56, height: 56)
-                    Image(systemName: "safari")
-                        .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(Color(palette.focusOutline))
+                Group {
+                    if let appIcon = NSApplication.shared.applicationIconImage {
+                        Image(nsImage: appIcon)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 64, height: 64)
+                    } else {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Color(palette.surfaceActive))
+                                .frame(width: 56, height: 56)
+                            Image(systemName: "safari")
+                                .font(.system(size: 26, weight: .semibold))
+                                .foregroundStyle(Color(palette.focusOutline))
+                        }
+                    }
                 }
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
-                )
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
